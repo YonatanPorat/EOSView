@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Packet capture · EOSView</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f8f9fb; --text:#1b1f24; --muted:#5f6b7a; --line:#dde1e6;
+  --accent:#2563eb; --accent-weak:#dbe6fd; --danger:#c62828; --ok:#1f9d55; --warn:#d97706;
+  --chassis:#2a2e33; --chassis2:#1f2226; --chassis-line:#3b4047; --silk:#c9ced6;
+  --p-up:#22c55e; --p-down:#4b5563; --p-admin:#f59e0b; --p-err:#ef4444; --p-sel:#60a5fa;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  --fp-bg1:#f3f3f5; --fp-bg2:#e7e7eb; --fp-line:#c8c8ce; --fp-tile:#ffffff; --fp-tile-line:#d2d2d8; --fp-label:#52525b; --fp-muted:#a1a1aa;
+  --fp-model:#1e3a8a; --fp-up:#5cb85c; --fp-down:#a8adb5; --fp-sel-bg:#e8f0fe;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+    --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+  --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+/* page change: the header stays in place, only the content fades (browsers with
+   cross-document view transitions; others just load the page) */
+@view-transition{navigation:auto}
+header{view-transition-name:pghdr}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0}
+header .meta{color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:6px;cursor:pointer;text-decoration:none;color:inherit;font-size:14px}
+.btn:hover{background:var(--panel2)}
+main{padding:16px 20px;display:flex;flex-direction:column;gap:16px;max-width:1500px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.card>h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0;padding:12px 16px 4px;display:flex;align-items:center;gap:10px}
+.card .body{padding:8px 16px 14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:120px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel2);font-weight:600;color:var(--muted);font-size:12px;position:sticky;top:0;cursor:pointer;user-select:none;white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--accent-weak)}
+.wrap{overflow-x:auto}
+.fs{display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;background:var(--accent-weak);color:var(--accent);margin:1px 4px 1px 0;cursor:pointer;border:0}
+.fs.v{background:var(--panel2);color:var(--text);cursor:default;border:1px solid var(--line)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.muted{color:var(--muted)}
+.note{padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.note.warn{border-color:var(--warn)}
+.note.err{border-color:var(--danger);color:var(--danger)}
+.note.ok{border-color:var(--ok,#2e9d5b);background:color-mix(in srgb,var(--ok,#2e9d5b) 10%,var(--panel))}
+input.q{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);width:min(360px,100%)}
+pre{margin:0;font-size:12px;white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px;max-height:480px;overflow:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);opacity:.55;vertical-align:middle;margin-left:6px}
+.hidden{display:none!important}
+.btn.sm{padding:2px 9px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}
+.btn.del{color:var(--danger)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.note.pend{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--panel))}
+.note.draft{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:30;padding:40px 16px;overflow:auto}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);width:min(760px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.mcard h3{margin:0;font-size:17px}
+.mcard label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.mcard label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:13px}
+.mcard .opts{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.mcard .opts label.chk{align-items:flex-start}.mcard .opts input{margin-top:3px;flex:none}
+.mcard .opts label.chk>span{display:flex;flex-direction:column;gap:1px}
+.mcard .opts label.chk.off{opacity:.5;cursor:not-allowed}
+.mcard .opts small{color:var(--muted);font-size:12px;font-weight:400}
+.mcard input:not([type=checkbox]),.mcard select,.mcard textarea{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:13px}
+.mcard textarea{width:100%;box-sizing:border-box;resize:vertical}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;grid-column:1/-1}
+.mbtns{display:flex;justify-content:flex-end;gap:8px}
+.err{color:var(--danger);font-size:13px;min-height:1px}
+.diff{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;max-height:420px;overflow:auto;white-space:pre}
+.diff .add{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.diff .del{background:color-mix(in srgb,var(--danger) 18%,transparent)}
+@media (max-width:640px){.fgrid,.fgrid2{grid-template-columns:1fr}}
+@media (max-width:700px){header,main{padding-left:16px;padding-right:16px}}
+.chg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;font:600 10.5px system-ui;vertical-align:1px}
+.chg.new{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.chg.changed{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.chg.removed{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+tr.rm td{opacity:.55;text-decoration:line-through}tr.rm td .chg{text-decoration:none;opacity:1}
+.hb{padding:0 7px;border-radius:50%;font-weight:700}
+.lrows{display:flex;flex-direction:column;gap:6px}
+.mcard .lrow select{width:auto}
+.tip{position:fixed;pointer-events:none;background:#111827;color:#f3f4f6;font-size:12.5px;line-height:1.5;padding:9px 12px;border-radius:6px;z-index:60;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:520px;white-space:normal;overflow-wrap:anywhere}
+.tip p{margin:0 0 6px}.tip b{color:#fff}.tip .mono{color:#e5e7eb}.tip.hidden{display:none}
+.helpon .ht{text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:help}
+#helpBtn.on{border-color:var(--accent,#2563eb)}
+.card>h2>.ht{margin-right:auto}
+.subh{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0;padding:14px 16px 6px;border-top:1px solid var(--line);font-weight:600}
+.subt th:first-child,.subt td:first-child{width:200px}
+.chip{display:inline-block;padding:1px 8px;margin:2px 6px 2px 0;border:1px solid var(--line);border-radius:10px;font-size:12px}
+.fsec{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.fsec:first-child{border-top:0;padding-top:0;margin-top:0}
+</style>
+<style>
+.cform{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;padding:10px 16px 14px}
+.cform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.cform input,.cform select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:13px}
+.cform .full{grid-column:1/-1}.cform .half{grid-column:span 2}
+.srcp{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted)}.srcp .srccnt{float:right;font-size:12px}
+.srcp .srow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.srcp .srow select{width:auto;max-width:200px}
+.modes{display:flex;gap:10px;flex-wrap:wrap}
+.mode{flex:1;min-width:240px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:flex-start;color:var(--text);font-size:13px}
+.mode.on{border-color:var(--accent);background:var(--accent-weak)}
+a.mode{text-decoration:none}
+.mode small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.fprev{font-size:12px;color:var(--muted)}
+.fbox{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.fbox.on{border-style:solid;background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.fhead{display:flex;align-items:baseline;gap:6px;font-size:12.5px}.fhead b{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.foffv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px}.foffv .muted{flex:1;min-width:240px}.foffv button{flex:none}
+.rec{color:var(--ok)}
+.fbox [hidden]{display:none!important}
+.fgridf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}.fgridf .full{grid-column:1/-1}.fgridf .half{grid-column:span 2}
+@media (max-width:640px){.fgridf{grid-template-columns:1fr}.fgridf .half{grid-column:auto}}
+.live{max-height:520px;overflow:auto}
+.live table td{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:3px 8px;white-space:nowrap}
+.live table th{position:sticky;top:0}
+.kpis{display:flex;gap:18px;flex-wrap:wrap;padding:6px 16px 12px;align-items:center}
+.kpis b{font-size:18px;font-variant-numeric:tabular-nums}
+.kpis span{font-size:12px;color:var(--muted);display:block}
+.pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--danger);margin-right:6px;animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.25}}
+@media (max-width:800px){.cform{grid-template-columns:1fr 1fr}.cform .half{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="host">Packet capture</h1>
+  <div class="meta"><span>tcpdump on the switch, bounded and rate limited</span></div>
+  <div class="spacer"></div>
+  <button class="btn" id="helpBtn" type="button" data-menu>Help: on</button>
+  <button class="btn" id="theme" type="button" data-menu>Theme</button>
+</header>
+<div id="tip" class="tip hidden"></div>
+<div id="modal" class="modal hidden"></div>
+<main id="main"><div class="note muted">Loading…</div></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+try{const t=localStorage.getItem("eosview-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+$("#theme").onclick=()=>{const r=document.documentElement,cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  r.dataset.theme=cur==="dark"?"light":"dark";try{localStorage.setItem("eosview-theme",r.dataset.theme)}catch(e){}};
+let CSRF=null;
+async function post(path,body){
+  if(!CSRF){const s=await (await fetch("/api/session",{credentials:"same-origin"})).json();CSRF=s.csrf}
+  const r=await fetch(path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":CSRF||""},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+async function get(path){const r=await fetch(path,{credentials:"same-origin"});if(r.status===401){location.href="/";throw new Error("sign in")}
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+const val=s=>($(s)||{}).value!=null?$(s).value.trim():"";
+const C={info:null,mode:"cpu",srcs:[],filt:false,last:0,lines:[],timer:null,paused:false,follow:true};
+const PROTOS=[["","any"],["tcp","TCP"],["udp","UDP"],["icmp or icmp6","ICMP"],["arp","ARP"],["ether proto 0x88cc","LLDP"],["ether dst 01:80:c2:00:00:00","STP (BPDU)"],
+  ["ether proto 0x888e","EAPOL (802.1X)"],["port 67 or port 68","DHCP"],["port 53","DNS"],["port 1812 or port 1813 or port 3799","RADIUS"],["port 161 or port 162","SNMP"],["port 514","syslog"],["port 123","NTP"],["port 179","BGP"],["ip proto 89","OSPF"],["ether proto 0x8809","LACP"]];
+function fmtB(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":n>=1024?(n/1024).toFixed(0)+" KB":n+" B"}
+function bpf(){if(!C.filt)return "";const p=[];const h=val("#fh"),pt=val("#fpt"),pr=$("#fpr").value,adv=val("#fadv");
+  if(adv)return adv;
+  if(h)p.push((h.includes("/")?"net ":"host ")+h);if(pt)p.push("port "+pt);if(pr)p.push(pr.includes(" or ")?"("+pr+")":pr);return p.join(" and ")}
+function ifOpts(){const i=C.info;
+  return `<option value="any">All interfaces (everything the CPU sends and receives)</option>`+(i.mgmt?`<option>${esc(i.mgmt)}</option>`:"")+
+    i.svis.map(p=>`<option>${esc(p)}</option>`).join("")+i.ports.map(p=>`<option>${esc(p)}</option>`).join("")}
+async function load(){
+  try{C.info=await get("/api/capture?full=1")}catch(e){$("#main").innerHTML=`<div class="note err">${esc(e.message)}</div>`;return}
+  render();C.lines=[];C.last=0;addLines(C.info.lines);status(C.info);if(C.info.job&&C.info.job.running)poll()}
+function render(){const i=C.info,L=i.limits;
+  $("#main").innerHTML=`
+  ${i.leftover?`<div class="note warn">A mirror session <span class="mono">${typeof i.leftover==="string"?esc(i.leftover):"EOSVIEW-CAPTURE"}</span> is still configured (EOSView was probably restarted during a capture). It sends a copy of the port's traffic to the CPU. <button class="btn sm" id="cleanup">Remove it</button></div>`:""}
+  ${i.recircNeeded&&i.recirc&&!i.recirc.ready?`<div class="note warn"><b>Packet capture of ports needs a recirculation channel on this switch.</b> On the 720XP, mirror to the CPU works only through a recirculation channel with the <span class="mono">cpu-mirror</span> feature, which takes one free front-panel port. It is not configured, so "Traffic of ports" is refused; "Control plane" works. The administrator can set it up in <a href="/system#monitor" target="_blank" rel="noopener">Global Config › Port mirroring</a>.</div>`:""}
+  <section class="card"><h2>New capture</h2>
+   <div class="cform">
+    <div class="full modes">
+     <label class="mode ${C.mode==="cpu"?"on":""}" data-m="cpu"><input type="radio" name="m" ${C.mode==="cpu"?"checked":""}><span><b>Control plane</b><small>Packets the switch itself sends and receives (LLDP, STP, ARP, DHCP, RADIUS, SSH...). Protected by CoPP.</small></span></label>
+     <label class="mode ${C.mode==="port"?"on":""}" data-m="port"><input type="radio" name="m" ${C.mode==="port"?"checked":""}><span><b>Traffic of ports</b><small>Everything on one or more ports, through a temporary <span class="mono">monitor session … destination cpu</span> (rate limited by CoPP), removed at the end.</small></span></label>
+     <a class="mode" href="/system#monitor-add" target="_blank" rel="noopener"><span><b>To an analyzer port ↗</b><small>Copy source ports to a physical destination port where a laptop with Wireshark records it (<span class="mono">monitor session</span>, no CPU load). Set it up in Global Config &gt; Port mirroring.</small></span></a>
+    </div>
+    ${C.mode==="port"?`<div class="half srcp"><span class="lbl">Source ports <span class="muted">(one or more, up to ${i.maxSources||16})</span> <span class="srccnt" id="fcnt2"></span></span>
+     <div class="ifc" id="fchips"></div>
+     <div class="srow"><select id="fadd"></select>
+      <span class="muted">or a range</span><select id="frf" title="First port of the range"></select><span class="muted">to</span><select id="frt" title="Last port of the range"></select><button class="btn sm" type="button" id="frng">Add range</button></div>
+     <small class="muted">All are copied into one capture.<span id="fclrw"> <a href="#" id="fclr">Clear all</a>.</span> ${i.mgmt?`The management port (${esc(i.mgmt)}) is not mirrored: <a href="#" id="fmg">capture it as control plane</a>.`:""}</small></div>`:
+    `<label class="half">Interface<select id="fif">${ifOpts()}</select></label>`}
+    ${C.mode==="port"?`<label>Direction<select id="fdir"><option value="rx">rx: received on the port</option><option value="tx">tx: sent by the port</option><option value="both">both</option></select></label>
+    <label>Hardware filter (ACL) <a href="/system#acls" target="_blank" rel="noopener" style="float:right;font-size:12px">Manage access lists…</a><select id="facl"><option value="">none</option>${i.acls.map(a=>`<option>${esc(a)}</option>`).join("")}</select></label>`:`<div class="half"></div>`}
+    <div class="full fbox ${C.filt?"on":""}" id="fbox">
+     <div class="fhead"><b>Filter</b> <span class="muted">(optional: which packets to keep)</span><span style="flex:1"></span><a href="#" id="foff" ${C.filt?"":"hidden"}>Remove filter</a></div>
+     <div id="foffv" ${C.filt?"hidden":""} class="foffv"><span class="muted" id="frec"></span><button class="btn sm" type="button" id="fon">+ Add a filter</button></div>
+     <div class="fgridf" id="fflds" ${C.filt?"":"hidden"}>
+      <label>Host or subnet<input id="fh" class="mono" placeholder="10.1.1.5 or 10.1.0.0/16"></label>
+      <label>Port<input id="fpt" class="mono" inputmode="numeric" placeholder="443"></label>
+      <label class="half">Protocol<select id="fpr">${PROTOS.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select></label>
+      <label class="full">Advanced filter (tcpdump syntax, replaces the fields above)<input id="fadv" class="mono" placeholder="e.g. tcp port 22 and not host 10.0.0.1"></label>
+      <div class="full fprev" id="fprev"></div>
+     </div></div>
+    <div class="full fhead" style="margin-top:2px"><b>When to stop</b></div>
+    <label>Stop after (seconds, max ${L.sec})<input id="fsec" inputmode="numeric" value="60"></label>
+    <label>Stop after (packets, max ${L.packets})<input id="fcnt" inputmode="numeric" value="10000"></label>
+    <label class="half">Bytes per packet<select id="fsnap"><option value="128">128: headers only (smaller, safer)</option><option value="1514">1514: whole packet</option><option value="9216">9216: jumbo frames</option></select></label>
+    <div class="full" id="fwarn"></div>
+    <div class="full" style="display:flex;gap:12px;align-items:flex-start"><button class="btn primary" id="fstart" style="flex:none">Start capture</button><div class="err" id="ferr" style="flex:1"></div></div>
+    <div class="full muted" style="font-size:12px">One capture at a time. Limits: ${L.sec} s, ${L.packets} packets, ${L.mb} MB file; it stops by itself if the switch CPU stays above 85%. The file is kept ${L.keepMin} minutes. EOSView's own web traffic is never captured.</div>
+   </div></section>
+  <section class="card"><h2 style="justify-content:space-between"><span>Capture</span><span id="cbtns"></span></h2><div id="cstat"></div>
+   <div style="display:flex;gap:10px;align-items:center;padding:0 16px 8px"><input id="lq" class="q" placeholder="Filter the lines below (text)"><label class="muted" style="font-size:12.5px"><input type="checkbox" id="lfollow" checked> follow</label></div>
+   <div class="live wrap" id="live"><table><thead><tr><th class="r">#</th><th class="r">Time</th><th>Source</th><th>Destination</th><th>Protocol</th><th class="r">Length</th><th>Info</th></tr></thead><tbody id="lb"></tbody></table></div></section>`;
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{if(C.mode!==b.dataset.m){C.mode=b.dataset.m;render();status(C.info)}});
+  if(C.mode==="port")srcInit();
+  if($("#fmg"))$("#fmg").onclick=e=>{e.preventDefault();C.mode="cpu";render();status(C.info);$("#fif").value=C.info.mgmt;prev()};
+  const fset=on=>{C.filt=on;$("#fbox").classList.toggle("on",on);$("#fflds").hidden=!on;$("#foffv").hidden=on;$("#foff").hidden=!on;
+    if(!on)["#fh","#fpt","#fadv"].forEach(q=>$(q).value=""),$("#fpr").value="";else $("#fh").focus();prev()};
+  $("#fon").onclick=()=>fset(true);$("#foff").onclick=e=>{e.preventDefault();fset(false)};
+  if(C.mode!=="port")$("#fif").addEventListener("change",prev);
+  ["#fh","#fpt","#fpr","#fadv","#fdir","#fsnap"].forEach(q=>{const e=$(q);if(e){e.oninput=prev;e.onchange=prev}});prev();
+  $("#fstart").onclick=start;
+  $("#lq").oninput=()=>redraw();$("#lfollow").onchange=e=>C.follow=e.target.checked;
+  if($("#cleanup"))$("#cleanup").onclick=async()=>{try{await post("/api/capture/cleanup",{});load()}catch(e){alert(e.message)}};
+  redraw()}
+/* source-port picker: chips with a remove button, a drop-down to add one port and a from/to range (same look as Global Config) */
+function srcMax(){return C.info.maxSources||16}
+function srcAdd(list){const all=C.info.ports,room=srcMax()-C.srcs.length,add=list.filter(p=>!C.srcs.includes(p));
+  if(add.length>room){$("#ferr").textContent=`At most ${srcMax()} source ports in one capture: ${add.length} more would make ${C.srcs.length+add.length}.`;return false}
+  $("#ferr").textContent="";C.srcs=[...C.srcs,...add].sort((a,b)=>all.indexOf(a)-all.indexOf(b));return true}
+function srcShort(p){return p.replace(/^Ethernet/,"Et")}
+function srcInit(){const all=C.info.ports,box=$("#fchips"),full=C.srcs.length>=srcMax();
+  box.innerHTML=C.srcs.map(x=>`<span class="chip mono">${esc(x)} <a href="#" data-x="${esc(x)}" title="Remove" style="text-decoration:none;color:var(--danger)">✕</a></span>`).join("")||'<span class="muted" style="font-size:12.5px">none selected</span>';
+  $("#fclrw").hidden=!C.srcs.length;$("#fcnt2").textContent=C.srcs.length?C.srcs.length+" of "+srcMax():"";
+  const free=all.filter(x=>!C.srcs.includes(x));
+  $("#fadd").innerHTML=`<option value="">${full?"Limit of "+srcMax()+" reached":"+ Add interface…"}</option>`+(full?"":free.map(x=>`<option>${esc(x)}</option>`).join(""));
+  $("#fadd").disabled=full;
+  const opts=all.map((x,n)=>`<option value="${n}">${esc(srcShort(x))}</option>`).join("");
+  const rf=$("#frf"),rt=$("#frt");rf.innerHTML=opts;rt.innerHTML=opts;rf.value=C.rf!=null?C.rf:0;rt.value=C.rt!=null?C.rt:Math.min(all.length-1,7);
+  [rf,rt,$("#frng")].forEach(e=>e.disabled=full);
+  box.querySelectorAll("[data-x]").forEach(b=>b.onclick=e=>{e.preventDefault();C.srcs=C.srcs.filter(x=>x!==b.dataset.x);$("#ferr").textContent="";srcRedraw()});
+  $("#fadd").onchange=e=>{if(e.target.value&&srcAdd([e.target.value]))srcRedraw()};
+  rf.onchange=()=>{C.rf=+rf.value;if(+rt.value<+rf.value){rt.value=rf.value}C.rt=+rt.value};rt.onchange=()=>{C.rt=+rt.value};
+  $("#frng").onclick=()=>{let a=+rf.value,z=+rt.value;if(z<a)[a,z]=[z,a];C.rf=a;C.rt=z;if(srcAdd(all.slice(a,z+1)))srcRedraw()};
+  if($("#fclr"))$("#fclr").onclick=e=>{e.preventDefault();C.srcs=[];$("#ferr").textContent="";srcRedraw()}}
+function srcRedraw(){srcInit()}
+function prev(){const f=bpf();$("#fprev").innerHTML=f?`tcpdump filter: <span class="mono">${esc(f)}</span>`:"Nothing filled in yet: every packet is kept.";
+  const busy=C.mode==="port"||($("#fif")&&$("#fif").value==="any");
+  $("#frec").innerHTML=busy?`No filter: every packet is captured. <b class="rec">Recommended</b> on ${C.mode==="port"?"ports":"all interfaces"}: add a filter (a host, a port or a protocol) so you see only what you look for and the limits are not reached in seconds.`:"No filter: every packet on this interface is captured. Add a filter to keep only one host, port or protocol.";
+  const w=[];if(C.mode==="port"&&$("#fdir")&&$("#fdir").value!=="rx")w.push("tx / both: on 720XP, 720DP/DT and 710P switches, sending egress traffic to the CPU needs a recirculation channel. If the switch cannot program it, the capture is refused and nothing stays configured.");
+  if($("#fsnap").value!=="128")w.push("Whole packets include user data (passwords in clear-text protocols, for example): keep the file safe.");
+  $("#fwarn").innerHTML=w.map(x=>`<div class="note warn" style="font-size:12.5px;padding:8px 12px">${esc(x)}</div>`).join("")}
+async function start(){$("#ferr").textContent="";const b=$("#fstart");b.disabled=true;
+  if(C.mode==="port")$("#ferr").innerHTML='<span class="muted">Waiting for the switch to program the mirror session (it can take up to 30 s)…</span>';
+  if(C.mode==="port"&&!C.srcs.length){$("#ferr").textContent="Choose one or more source ports.";b.disabled=false;return}
+  const body={mode:C.mode,interface:C.mode==="port"?C.srcs.join(","):$("#fif").value,filter:bpf(),seconds:+val("#fsec")||60,packets:+val("#fcnt")||10000,snaplen:+$("#fsnap").value};
+  if(C.mode==="port"){body.direction=$("#fdir").value;body.acl=$("#facl").value}
+  try{const r=await post("/api/capture/start",body);C.lines=[];C.last=0;redraw();status(r);poll()}catch(e){
+    const recirc=C.mode==="port"&&/did not program|recirculation/.test(e.message),retry=C.mode==="port"&&body.direction!=="rx"&&/did not program/.test(e.message);
+    $("#ferr").innerHTML=`<div class="note err" style="margin:0;font-size:13px">${esc(e.message)}${recirc||retry?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      ${recirc?`<a class="btn primary" href="/system#monitor" target="_blank" rel="noopener" title="Global Config › Port mirroring: the recirculation channel the 720XP needs for mirror to the CPU">Open the mirror-to-CPU set-up ↗</a>`:""}
+      ${retry?`<button class="btn" type="button" id="frx">Try again with rx only</button>`:""}</div>`:""}</div>`;
+    if($("#frx"))$("#frx").onclick=()=>{$("#fdir").value="rx";prev();start()}}finally{b.disabled=false}}
+function addLines(ls){for(const l of ls||[]){if(l.n>C.last){C.lines.push(l);C.last=l.n}}if(C.lines.length>2000)C.lines=C.lines.slice(-2000)}
+function redraw(){const q=val("#lq").toLowerCase(),tb=$("#lb");if(!tb)return;
+  const rows=C.lines.filter(l=>!q||(l.src+" "+l.dst+" "+l.proto+" "+l.info).toLowerCase().includes(q)).slice(-600);
+  tb.innerHTML=rows.map(l=>`<tr><td class="r">${l.n}</td><td class="r">${l.t.toFixed(3)}</td><td>${esc(l.src)}</td><td>${esc(l.dst)}</td><td>${esc(l.proto)}</td><td class="r">${l.len}</td><td>${esc(l.info)}</td></tr>`).join("")||
+    `<tr><td colspan="7" class="muted" style="font-family:inherit">No packets yet.</td></tr>`;
+  if(C.follow){const lv=$("#live");lv.scrollTop=lv.scrollHeight}}
+function status(r){const j=r.job,f=r.file,el=$("#cstat"),bt=$("#cbtns");if(!el)return;
+  if(!j){el.innerHTML=`<div class="kpis muted">No capture yet.</div>`}else{
+    const run=j.running,age=Math.round(((run?Date.now()/1000:(j.ended||Date.now()/1000))-j.started));
+    el.innerHTML=`<div class="kpis"><div>${run?`<span class="pulse"></span><b>Capturing</b>`:`<b>Stopped</b>`}<span>${esc(j.mode==="port"?"port "+j.interface+" ("+j.direction+(j.acl?", ACL "+j.acl:"")+")":"control plane, "+(j.interface==="any"?"all interfaces":j.interface))}</span></div>
+      <div><b>${j.count}</b><span>packets (max ${j.packets})</span></div><div><b>${fmtB(j.bytes)}</b><span>traffic</span></div><div><b>${age} s</b><span>of ${j.seconds} s</span></div>
+      <div style="flex:1;min-width:220px"><span>filter</span><span class="mono" style="color:var(--text)">${esc(j.filter||"none")}</span></div></div>
+      ${!run&&j.stopReason?`<div class="note muted" style="margin:0 16px 10px;padding:8px 12px">${esc(j.stopReason)}</div>`:""}
+      ${j.error?`<div class="note err" style="margin:0 16px 10px;padding:8px 12px">${esc(j.error)}</div>`:""}`}
+  const run=j&&j.running;
+  bt.innerHTML=(run?`<button class="btn sm del" id="cstop">Stop</button>`:"")+(f&&!run?` <a class="btn sm primary" href="/api/capture/download">Download .pcap (${fmtB(f.size)})</a> <button class="btn sm del" id="cdel">Delete file</button>`:"");
+  if($("#cstop"))$("#cstop").onclick=async()=>{try{await post("/api/capture/stop",{})}catch(e){alert(e.message)}};
+  if($("#cdel"))$("#cdel").onclick=async()=>{try{await post("/api/capture/delete",{});C.lines=[];C.last=0;redraw();status(await get("/api/capture"))}catch(e){alert(e.message)}};
+  $("#fstart").disabled=!!run}
+function poll(){clearTimeout(C.timer);C.timer=setTimeout(async()=>{try{const r=await get("/api/capture?since="+C.last);addLines(r.lines);redraw();status(r);if(r.job&&r.job.running)poll()}catch(e){poll()}},1500)}
+load();
+function setHelp(on){document.body.classList.toggle("helpon",on);const b=$("#helpBtn");b.classList.toggle("on",on);b.textContent=on?"Help: on":"Help: off";
+  try{localStorage.setItem("eosview-help",on?"1":"0")}catch(e){}if(!on)$("#tip").classList.add("hidden")}
+$("#helpBtn").onclick=()=>setHelp(!document.body.classList.contains("helpon"));
+{let on=true;try{on=localStorage.getItem("eosview-help")!=="0"}catch(e){}setHelp(on)}
+/*__NAV__*/
+/*__BTNHELP__*/
+</script>
+</body>
+</html>

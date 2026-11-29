@@ -1,0 +1,1 @@
+{"DCS-722XPM-48Y4":{"blocks":[{"type":"rj45","ports":[1,48],"rows":2,"group":12},{"type":"sfp","ports":[49,52],"rows":2}],"extras":["console","mgmt"]}}

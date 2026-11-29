@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>View · EOSView</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f8f9fb; --text:#1b1f24; --muted:#5f6b7a; --line:#dde1e6;
+  --accent:#2563eb; --accent-weak:#dbe6fd; --danger:#c62828; --ok:#1f9d55; --warn:#d97706;
+  --chassis:#2a2e33; --chassis2:#1f2226; --chassis-line:#3b4047; --silk:#c9ced6;
+  --p-up:#22c55e; --p-down:#4b5563; --p-admin:#f59e0b; --p-err:#ef4444; --p-sel:#60a5fa;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  --fp-bg1:#f3f3f5; --fp-bg2:#e7e7eb; --fp-line:#c8c8ce; --fp-tile:#ffffff; --fp-tile-line:#d2d2d8; --fp-label:#52525b; --fp-muted:#a1a1aa;
+  --fp-model:#1e3a8a; --fp-up:#5cb85c; --fp-down:#a8adb5; --fp-sel-bg:#e8f0fe;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+    --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+  --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+/* page change: the header stays in place, only the content fades (browsers with
+   cross-document view transitions; others just load the page) */
+@view-transition{navigation:auto}
+header{view-transition-name:pghdr}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0}
+header .meta{color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:6px;cursor:pointer;text-decoration:none;color:inherit;font-size:14px}
+.btn:hover{background:var(--panel2)}
+main{padding:16px 20px;display:flex;flex-direction:column;gap:16px;max-width:1500px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.card>h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0;padding:12px 16px 4px;display:flex;align-items:center;gap:10px}
+.card .body{padding:8px 16px 14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:120px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel2);font-weight:600;color:var(--muted);font-size:12px;position:sticky;top:0;cursor:pointer;user-select:none;white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--accent-weak)}
+.wrap{overflow-x:auto}
+.fs{display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;background:var(--accent-weak);color:var(--accent);margin:1px 4px 1px 0;cursor:pointer;border:0}
+.fs.v{background:var(--panel2);color:var(--text);cursor:default;border:1px solid var(--line)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.muted{color:var(--muted)}
+.note{padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.note.warn{border-color:var(--warn)}
+.note.err{border-color:var(--danger);color:var(--danger)}
+.note.ok{border-color:var(--ok,#2e9d5b);background:color-mix(in srgb,var(--ok,#2e9d5b) 10%,var(--panel))}
+input.q{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);width:min(360px,100%)}
+pre{margin:0;font-size:12px;white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px;max-height:480px;overflow:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);opacity:.55;vertical-align:middle;margin-left:6px}
+.hidden{display:none!important}
+.btn.sm{padding:2px 9px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}
+.btn.del{color:var(--danger)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.note.pend{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--panel))}
+.note.draft{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:30;padding:40px 16px;overflow:auto}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);width:min(760px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.mcard h3{margin:0;font-size:17px}
+.mcard label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.mcard label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:13px}
+.mcard .opts{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.mcard .opts label.chk{align-items:flex-start}.mcard .opts input{margin-top:3px;flex:none}
+.mcard .opts label.chk>span{display:flex;flex-direction:column;gap:1px}
+.mcard .opts label.chk.off{opacity:.5;cursor:not-allowed}
+.mcard .opts small{color:var(--muted);font-size:12px;font-weight:400}
+.mcard input:not([type=checkbox]),.mcard select,.mcard textarea{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:13px}
+.mcard textarea{width:100%;box-sizing:border-box;resize:vertical}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;grid-column:1/-1}
+.mbtns{display:flex;justify-content:flex-end;gap:8px}
+.err{color:var(--danger);font-size:13px;min-height:1px}
+.diff{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;max-height:420px;overflow:auto;white-space:pre}
+.diff .add{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.diff .del{background:color-mix(in srgb,var(--danger) 18%,transparent)}
+@media (max-width:640px){.fgrid,.fgrid2{grid-template-columns:1fr}}
+@media (max-width:700px){header,main{padding-left:16px;padding-right:16px}}
+.chg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;font:600 10.5px system-ui;vertical-align:1px}
+.chg.new{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.chg.changed{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.chg.removed{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+tr.rm td{opacity:.55;text-decoration:line-through}tr.rm td .chg{text-decoration:none;opacity:1}
+.hb{padding:0 7px;border-radius:50%;font-weight:700}
+.lrows{display:flex;flex-direction:column;gap:6px}
+.mcard .lrow select{width:auto}
+.tip{position:fixed;pointer-events:none;background:#111827;color:#f3f4f6;font-size:12.5px;line-height:1.5;padding:9px 12px;border-radius:6px;z-index:60;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:520px;white-space:normal;overflow-wrap:anywhere}
+.tip p{margin:0 0 6px}.tip b{color:#fff}.tip .mono{color:#e5e7eb}.tip.hidden{display:none}
+.helpon .ht{text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:help}
+#helpBtn.on{border-color:var(--accent,#2563eb)}
+.card>h2>.ht{margin-right:auto}
+.subh{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0;padding:14px 16px 6px;border-top:1px solid var(--line);font-weight:600}
+.subt th:first-child,.subt td:first-child{width:200px}
+.chip{display:inline-block;padding:1px 8px;margin:2px 6px 2px 0;border:1px solid var(--line);border-radius:10px;font-size:12px}
+.fsec{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.fsec:first-child{border-top:0;padding-top:0;margin-top:0}
+</style>
+<style>
+/* View page: menu on the left (like Global Config), one view shown on the right */
+#main.sb{display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:18px;row-gap:16px;align-content:start}
+#main.sb>:not(.gnav){grid-column:2}
+.gnav{grid-column:1;grid-row:1/span 10;align-self:start;position:sticky;top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 8px;max-height:calc(100vh - 90px);overflow:auto}
+.gnav input{width:100%;box-sizing:border-box;margin-bottom:4px}
+.gnav .g{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 8px 4px}
+.gnav a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;color:var(--text);text-decoration:none;font-size:13.5px}
+.gnav a:hover{background:var(--panel2)}.gnav a.on{background:var(--accent-weak);color:var(--accent);font-weight:600}
+.gnav a .s{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px}
+.gnav .none{padding:8px;font-size:12.5px}
+.gnav [hidden]{display:none}
+.crumb{font-size:12.5px;color:var(--muted);margin-bottom:-8px}
+.gsel{display:none;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+@media (max-width:900px){#main.sb{grid-template-columns:minmax(0,1fr)}#main.sb>:not(.gnav){grid-column:1}.gnav{display:none}.gsel{display:block;width:100%}.crumb{display:none}}
+.vbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.vbar input.q{flex:1;width:auto;min-width:200px}
+.vnote{font-size:12px;color:var(--muted);margin-top:8px}
+.vtbl{max-height:calc(100vh - 290px);min-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.vtbl table th{cursor:default}
+.vtbl a{color:var(--accent);text-decoration:none}.vtbl a:hover{text-decoration:underline}
+pre.vlog{max-height:calc(100vh - 290px);min-height:200px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:5px 12px;cursor:pointer;font-size:13px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff}
+.pbar{display:inline-block;width:70px;height:7px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);vertical-align:middle;margin-right:6px}
+.pbar i{display:block;height:100%;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="host">View</h1>
+  <div class="meta"><span>Tables, logs and processes of the switch (read-only)</span></div>
+  <div class="spacer"></div>
+  <button class="btn" id="refresh" type="button" title="Read the shown view again">Refresh</button>
+  <button class="btn" id="helpBtn" type="button" data-menu title="Show an explanation when hovering over the view title">Help: on</button>
+  <button class="btn" id="theme" type="button" data-menu>Theme</button>
+</header>
+<div id="tip" class="tip hidden"></div>
+<main id="main" class="sb"><div class="note muted">Loading…</div></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+try{const t=localStorage.getItem("eosview-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+$("#theme").onclick=()=>{const r=document.documentElement,cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  r.dataset.theme=cur==="dark"?"light":"dark";try{localStorage.setItem("eosview-theme",r.dataset.theme)}catch(e){}};
+let CSRF=null;
+async function get(path){const r=await fetch(path,{credentials:"same-origin"});if(r.status===401){location.href="/";throw new Error("sign in")}
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+async function post(path,body){
+  if(!CSRF){const s=await (await fetch("/api/session",{credentials:"same-origin"})).json();CSRF=s.csrf}
+  const r=await fetch(path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":CSRF||""},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+const short=n=>String(n||"").replace("Ethernet","Et");
+/* a port opens the Interface Config page with that port selected */
+const portLink=n=>n&&/^Ethernet/.test(n)?`<a href="/#port=${encodeURIComponent(n)}" title="Show ${esc(n)} on the Interface Config page">${esc(short(n))}</a>`:esc(n||"");
+
+/* the views, grouped in the menu on the left; /view#<key> opens one directly,
+   /view#logs=Ethernet5 opens the log filtered on a port, /view#procs=mem the memory list,
+   /view#arp=MGMT the ARP table of one VRF */
+const VG=[["Tables",["mac","arp","lock"]],["Logs",["logs","changes"]],["System",["procs"]]];
+const VNAME={mac:"MAC address table",arp:"ARP table",lock:"IP locking table",logs:"Switch log",changes:"Changes made through EOSView",procs:"Processes (CPU / memory)"};
+const VKEYS={mac:"cam fdb learned address vlan port",arp:"ip neighbor address resolve vrf",lock:"address locking ip locking dhcp lease",
+  logs:"syslog logging show logging events messages",changes:"history audit who changed user eosview",procs:"cpu memory ram top process agent restart"};
+const HELP={mac:"<b>MAC address table</b> (<span class='mono'>show mac address-table</span>): the devices the switch learned on each port and VLAN, with the IP address from the ARP table when the switch knows it. Click a port to see it on the Interface Config page.",
+  arp:"<b>ARP table</b> (<span class='mono'>show ip arp</span>): the IP addresses the switch itself has resolved to MAC addresses on its routed interfaces and VLAN interfaces (SVIs). Each VRF has its own table: choose one VRF or All VRFs.",
+  lock:"<b>IP locking table</b> (<span class='mono'>show address locking table ipv4</span>): with address locking, the addresses each locked port may use (permit) or may not use (deny). Set it up in Global Config › Address locking.",
+  logs:"<b>Switch log</b> (<span class='mono'>show logging</span>, last 1000 lines, newest first): link up/down, errors, configuration and agent messages.",
+  changes:"<b>Changes made through EOSView</b>: who changed what and when, kept by EOSView on the switch flash (bounded size). Changes made on the CLI are in the switch log.",
+  procs:"<b>Processes</b>: the processes using the most CPU and memory, read from /proc on the switch. Updates every 10 s while this view is open."};
+const V={key:"",arg:"",macs:null,macsAt:0,state:{},timer:null,seq:0};
+
+function want(){const h=decodeURIComponent(location.hash.slice(1)),m=/^([a-z]+)(?:=(.*))?$/.exec(h);
+  if(!m)return null;const k=m[1]==="history"?"changes":m[1];return VNAME[k]?{key:k,arg:m[2]||""}:null}
+function initNav(){const m=$("#main");m.innerHTML="";
+  const nav=document.createElement("nav");nav.className="gnav";nav.setAttribute("aria-label","Views");
+  nav.innerHTML=`<input type="search" class="q" placeholder="Search views (mac, cpu, syslog…)" aria-label="Search views">`+VG.map(([g,ks])=>`<div class="g">${esc(g)}</div>`+ks.map(k=>
+    `<a href="#${k}" data-k="${k}" data-q="${esc((VNAME[k]+" "+k+" "+VKEYS[k]).toLowerCase())}">${esc(VNAME[k])}<span class="s" data-s="${k}"></span></a>`).join("")).join("")+`<div class="none muted" hidden>No view matches.</div>`;
+  m.appendChild(nav);
+  const sel=document.createElement("select");sel.className="gsel";sel.setAttribute("aria-label","Views");
+  sel.innerHTML=VG.map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>`<option value="${k}">${esc(VNAME[k])}</option>`).join("")}</optgroup>`).join("");
+  sel.onchange=()=>show(sel.value,"",true);m.appendChild(sel);
+  const cr=document.createElement("div");cr.className="crumb";cr.id="crumb";m.appendChild(cr);
+  const card=document.createElement("section");card.className="card";card.id="vcard";
+  card.innerHTML=`<h2><span class="ht" id="vtitle"></span><span id="vtools" style="margin-left:auto;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-weight:400"></span></h2><div class="body" id="vbody"></div>`;
+  m.appendChild(card);
+  nav.querySelectorAll("a").forEach(a=>a.onclick=e=>{e.preventDefault();show(a.dataset.k,"",true)});
+  const q=nav.querySelector("input");
+  q.oninput=()=>{const t=q.value.trim().toLowerCase();let any=0;
+    nav.querySelectorAll("a").forEach(a=>{const ok=!t||a.dataset.q.includes(t);a.hidden=!ok;if(ok)any++});
+    nav.querySelectorAll(".g").forEach(g=>{let x=g.nextElementSibling,vis=false;while(x&&x.tagName==="A"){if(!x.hidden)vis=true;x=x.nextElementSibling}g.hidden=!vis});
+    nav.querySelector(".none").hidden=!!any};
+  q.onkeydown=e=>{if(e.key==="Enter"){const a=[...nav.querySelectorAll("a")].find(x=>!x.hidden);if(a)show(a.dataset.k,"",true)}}}
+function setState(k,t){V.state[k]=t;const s=document.querySelector(`.gnav [data-s="${k}"]`);if(s){s.textContent=t;s.title=t}
+  const o=document.querySelector(`.gsel option[value="${k}"]`);if(o)o.textContent=VNAME[k]+(t?" · "+t:"")}
+function show(k,arg,user){if(!VNAME[k])k="mac";clearTimeout(V.timer);V.timer=null;V.key=k;V.arg=arg||"";V.seq++;
+  try{sessionStorage.setItem("eosview-view",k)}catch(e){}
+  try{history.replaceState(null,"","#"+k+(V.arg?"="+encodeURIComponent(V.arg):""))}catch(e){}
+  document.querySelectorAll(".gnav a").forEach(a=>a.classList.toggle("on",a.dataset.k===k));
+  const g=VG.find(x=>x[1].includes(k));$("#crumb").textContent=(g?g[0]+" › ":"")+VNAME[k];$(".gsel").value=k;
+  $("#vtitle").textContent=VNAME[k];$("#vtitle").dataset.hk=k;$("#vtools").innerHTML="";
+  $("#vbody").innerHTML="<div class='muted'>Loading…</div>";document.title=VNAME[k]+" · EOSView";
+  if(user)window.scrollTo({top:0});
+  ({mac:tables,arp:arpView,lock:tables,logs:logs,changes:changes,procs:procs})[k]()}
+const stale=n=>n!==V.seq;
+
+/* MAC, ARP and IP locking come from one read (/api/macs); it is kept for 30 s
+   so moving between the three tables does not ask the switch again */
+async function macData(force){if(!force&&V.macs&&Date.now()-V.macsAt<30000)return V.macs;
+  const r=await get("/api/macs");V.macs=r;V.macsAt=Date.now();
+  setState("mac",String(r.total));setState("lock",r.locked==null?"Off":"On");return r}
+/* ARP table: one VRF or all of them (the chosen VRF is kept for this browser tab);
+   /view#arp=MGMT opens it on one VRF */
+async function arpView(){const n=V.seq;let vrf=V.arg;if(!vrf){try{vrf=sessionStorage.getItem("eosview-arp-vrf")||""}catch(e){}}vrf=vrf||"all";let r;
+  try{r=await get("/api/arp?vrf="+encodeURIComponent(vrf))}catch(e){if(!stale(n))$("#vbody").innerHTML=`<div class="note err">${esc(e.message)}</div>`;return}
+  if(stale(n))return;const all=r.vrf==="all",arp=r.arp||[];
+  setState("arp",String(r.arpTotal)+(all?"":" · "+r.vrf));
+  $("#vbody").innerHTML=`<div class="vbar"><label class="muted" style="font-size:12.5px;display:flex;gap:6px;align-items:center">VRF
+      <select id="vvrf" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)">${["all",...r.vrfs].map(v=>`<option value="${esc(v)}"${v===r.vrf?" selected":""}>${v==="all"?"All VRFs":esc(v)}</option>`).join("")}</select></label>
+    <input id="vq" class="q" placeholder="Filter by IP, MAC or interface" aria-label="Filter"></div>
+    ${r.note?`<div class="note warn" style="margin-bottom:10px;padding:8px 12px;font-size:12.5px">${esc(r.note)}</div>`:""}<div id="vout"></div><div class="vnote" id="vnote"></div>`;
+  $("#vvrf").onchange=e=>{const v=e.target.value;try{sessionStorage.setItem("eosview-arp-vrf",v)}catch(x){}show("arp",v==="all"?"":v)};
+  const draw=()=>{const q=$("#vq").value.trim().toLowerCase(),qh=q.replace(/[^0-9a-f]/g,"");
+    const it=arp.filter(a=>!q||a.ip.includes(q)||String(a.intf).toLowerCase().includes(q)||(qh.length>=3&&String(a.mac).toLowerCase().replace(/[^0-9a-f]/g,"").includes(qh)));
+    $("#vout").innerHTML=it.length?`<div class="vtbl"><table><thead><tr>${all?"<th>VRF</th>":""}<th>IP address</th><th>MAC</th><th>Interface</th></tr></thead><tbody>${
+      it.map(a=>`<tr>${all?`<td>${esc(a.vrf)}</td>`:""}<td class="mono">${esc(a.ip)}</td><td class="mono">${esc(a.mac)}</td><td>${portLink(a.intf)}</td></tr>`).join("")}</tbody></table></div>`
+      :`<div class='muted'>${arp.length?"No match.":"No ARP entries in "+(all?"any VRF":"VRF "+esc(r.vrf))+"."}</div>`;
+    $("#vnote").innerHTML=(r.arpTotal>arp.length?`<b style="color:var(--warn)">Showing the first ${arp.length} of ${r.arpTotal} entries.</b> `:`${it.length} entries · `)+
+      `<span class="mono">show ip arp${all?" vrf all":r.vrf==="default"?"":" vrf "+esc(r.vrf)}</span>: the addresses the switch itself has resolved on its routed interfaces and SVIs.`};
+  $("#vq").oninput=draw;draw()}
+async function tables(force){const n=V.seq,k=V.key;let r;
+  try{r=await macData(force)}catch(e){if(!stale(n))$("#vbody").innerHTML=`<div class="note err">${esc(e.message)}</div>`;return}
+  if(stale(n))return;
+  const cut=(c,t)=>t>c?`<b style="color:var(--warn)">Showing the first ${c} of ${t} entries.</b> Use Find MAC/IP on the Interface Config page for the rest. `:`${c} entries · `;
+  if(k==="lock"&&r.locked==null){$("#vbody").innerHTML=`<div class="muted">Address locking (IP locking) is not configured on this switch, or this EOS release does not support it.</div>
+    <div style="margin-top:10px"><a class="btn" href="/system#addrlock">Set it up in Global Config</a></div>`;return}
+  $("#vbody").innerHTML=`<div class="vbar"><input id="vq" class="q" value="${esc(V.arg)}" placeholder="${k==="lock"?"Filter by port, VLAN or IP":"Filter by port, VLAN, MAC or IP"}" aria-label="Filter"></div><div id="vout"></div><div class="vnote" id="vnote"></div>`;
+  const draw=()=>{const q=$("#vq").value.trim().toLowerCase(),qh=q.replace(/[^0-9a-f]/g,""),macHit=m=>qh.length>=3&&String(m).toLowerCase().replace(/[^0-9a-f]/g,"").includes(qh);
+    if(k==="mac"){const it=r.items.filter(m=>!q||short(m.port).toLowerCase()===q||m.port.toLowerCase()===q||String(m.vlan)===q||(m.ip||"").includes(q)||macHit(m.mac));
+      $("#vout").innerHTML=it.length?`<div class="vtbl"><table><thead><tr><th>Port</th><th>VLAN</th><th>MAC</th><th>IP</th><th>Type</th></tr></thead><tbody>${
+        it.map(m=>`<tr><td>${portLink(m.port)}</td><td>${m.vlan??""}</td><td class="mono">${esc(m.mac)}</td><td class="mono">${esc(m.ip)}</td><td>${esc(m.type)}</td></tr>`).join("")}</tbody></table></div>`:"<div class='muted'>No match.</div>";
+      $("#vnote").innerHTML=cut(r.items.length,r.total)+"show mac address-table, with the IP from ARP. Click a port to see it on the Interface Config page."}
+    else{const ls=(r.locked||"").split("\n"),it=q?ls.filter((l,i)=>i<2||l.toLowerCase().includes(q)):ls;
+      $("#vout").innerHTML=r.locked.trim()?`<pre class="mono vlog" style="white-space:pre">${esc(it.join("\n"))}</pre>`:"<div class='muted'>No addresses are locked yet.</div>";
+      $("#vnote").textContent="show address locking table ipv4: the addresses each locked port may use (permit) or may not use (deny)."}};
+  $("#vq").oninput=draw;draw()}
+
+async function logs(){const n=V.seq;let r;
+  try{r=await get("/api/logs?lines=1000")}catch(e){if(!stale(n))$("#vbody").innerHTML=`<div class="note err">${esc(e.message)}</div>`;return}
+  if(stale(n))return;const lines=String(r.text||"").split("\n").filter(Boolean).reverse();
+  $("#vbody").innerHTML=`<div class="vbar"><input id="vq" class="q" value="${esc(V.arg)}" placeholder="Filter, e.g. Ethernet5 or UPDOWN" aria-label="Filter"><span class="muted" id="vcnt" style="font-size:12px"></span></div>
+    <pre class="mono vlog" id="vout"></pre><div class="vnote">Newest first. The last 1000 lines of show logging on the switch.</div>`;
+  const draw=()=>{const q=$("#vq").value.trim().toLowerCase();
+    /* EthernetN must not match EthernetN0 / EthernetN1 ... */
+    const re=/^ethernet\d+(\/\d+)*$/i.test(q)?new RegExp(q.replace(/\//g,"\\/")+"(?![\\d/])","i"):null;
+    const out=lines.filter(l=>!q||(re?re.test(l):l.toLowerCase().includes(q)));
+    $("#vout").textContent=out.join("\n")||"(no matching lines)";$("#vcnt").textContent=q?out.length+" of "+lines.length+" lines":lines.length+" lines"};
+  $("#vq").oninput=draw;draw()}
+
+async function changes(){const n=V.seq;let r;
+  try{r=await get("/api/history")}catch(e){if(!stale(n))$("#vbody").innerHTML=`<div class="note err">${esc(e.message)}</div>`;return}
+  if(stale(n))return;const items=r.items||[];setState("changes",String(items.length));
+  $("#vbody").innerHTML=items.length?`<div class="vbar"><input id="vq" class="q" value="${esc(V.arg)}" placeholder="Filter by user, action or text" aria-label="Filter"></div><div id="vout"></div>
+    <div class="vnote">Newest first. Kept by EOSView on the switch; changes made on the CLI are in the switch log.</div>`:`<div class="muted">No changes recorded yet.</div>`;
+  if(!items.length)return;
+  const draw=()=>{const q=$("#vq").value.trim().toLowerCase(),it=items.filter(i=>!q||(i.user+" "+i.action+" "+i.detail).toLowerCase().includes(q));
+    $("#vout").innerHTML=it.length?`<div class="vtbl"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody>${
+      it.map(i=>`<tr><td style="white-space:nowrap">${new Date(i.t*1000).toLocaleString()}</td><td>${esc(i.user)}</td><td>${esc(i.action)}</td><td><pre class="mono" style="margin:0;padding:0;border:0;background:none;max-height:none">${esc(i.detail)}</pre></td></tr>`).join("")}</tbody></table></div>`:"<div class='muted'>No match.</div>"};
+  $("#vq").oninput=draw;draw()}
+
+/* Processes: top CPU or memory from /proc (the server scans at most every 10 s);
+   refreshed every 10 s while this view is shown and the browser tab is visible */
+async function procs(){const n=V.seq;let tab=V.arg==="mem"?"mem":"cpu",r=null;
+  const draw=()=>{if(!r||stale(n))return;const it=r[tab]||[],mx=Math.max(1,...it.map(p=>tab==="cpu"?p.cpu:p.rssMB));
+    const bar=(v,c)=>`<span class="pbar"><i style="width:${Math.min(100,v/mx*100)}%;background:${c}"></i></span>`;
+    $("#vbody").innerHTML=`<div class="vbar"><div class="seg"><button type="button" data-pt="cpu" class="${tab==="cpu"?"on":""}">Top CPU</button><button type="button" data-pt="mem" class="${tab==="mem"?"on":""}">Top memory</button></div>
+      <span style="flex:1"></span><span class="muted" style="font-size:12px">${r.count} processes · ${r.cores} CPU core${r.cores>1?"s":""}${r.memTotalMB?" · "+Math.round(r.memTotalMB/1024)+" GB RAM":""} · updates every 10 s</span></div>
+      <div class="vtbl"><table><thead><tr><th>PID</th><th>Process</th><th>CPU %</th><th>Memory</th>${r.canRestart?"<th></th>":""}<th>Command</th></tr></thead><tbody>${it.map(p=>`<tr${p.pid===r.self?' style="background:var(--accent-weak)"':""}>
+        <td class="mono">${p.pid}</td><td class="mono"><b>${esc(p.name)}</b>${p.pid===r.self?' <span style="font-size:11px;color:var(--accent)">EOSView</span>':""}</td>
+        <td class="mono" style="white-space:nowrap">${tab==="cpu"?bar(p.cpu,p.cpu>=50?"var(--danger)":p.cpu>=20?"var(--warn)":"var(--ok)"):""}${p.cpu.toFixed(1)}</td>
+        <td class="mono" style="white-space:nowrap">${tab==="mem"?bar(p.rssMB,"var(--accent)"):""}${p.rssMB.toFixed(1)} MB${p.mem!=null?` <span class="muted">(${p.mem.toFixed(1)}%)</span>`:""}</td>
+        ${r.canRestart?`<td style="text-align:right">${p.agent&&p.pid!==r.self?(p.blocked?`<button class="btn sm" disabled title="${esc(p.agent)} is essential to the switch; EOSView never restarts it">Restart</button>`:`<button class="btn sm" data-ag="${esc(p.agent)}" title="Restart the EOS agent ${esc(p.agent)} (agent ${esc(p.agent)} terminate)">Restart</button>`):""}</td>`:""}
+        <td class="mono muted" style="font-size:11.5px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(p.cmd)}">${esc(p.cmd)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="vnote">Read from /proc on the switch over the last ${r.interval} s. CPU % is the share of one core, as in <span class="mono">top</span> (a busy multi-threaded process can exceed 100 %). Memory is the resident size (RSS). ${r.canRestart?'"Restart" is offered only for EOS agents and runs <span class="mono">agent &lt;name&gt; terminate</span> as your user; EOS starts the agent again. Other processes cannot be stopped from EOSView.':"Read-only."}</div>`;
+    document.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{tab=b.dataset.pt;V.arg=tab==="mem"?"mem":"";try{history.replaceState(null,"","#procs"+(V.arg?"="+V.arg:""))}catch(e){}draw()});
+    document.querySelectorAll("[data-ag]").forEach(b=>b.onclick=async()=>{const a=b.dataset.ag;
+      if(!confirm("Restart the EOS agent "+a+"?\n\nEOS stops it and starts it again (agent "+a+" terminate). While it restarts, the feature it runs stops: "+
+        "for example LLDP neighbors disappear, spanning tree reconverges, or traffic can drop for a moment when it is a forwarding agent.\n\n"+
+        "Use this only when the agent is stuck or uses far too much CPU or memory, ideally with Arista TAC. Continue?"))return;
+      b.disabled=true;b.textContent="Restarting…";
+      try{await post("/api/agent/restart",{name:a});clearTimeout(V.timer);load()}
+      catch(e){alert(e.message);b.disabled=false;b.textContent="Restart"}})};
+  const load=async()=>{if(stale(n))return;
+    if(document.hidden){V.timer=setTimeout(load,10000);return}
+    try{r=await get("/api/processes")}catch(e){if(!stale(n))$("#vbody").innerHTML=`<div class="note err">${esc(e.message)}</div>`;return}
+    if(stale(n))return;setState("procs",String(r.count));draw();V.timer=setTimeout(load,10000)};
+  load()}
+
+$("#refresh").onclick=()=>{if(V.key==="mac"||V.key==="arp"||V.key==="lock"){V.macs=null}show(V.key,V.arg)};
+window.addEventListener("hashchange",()=>{const w=want();if(w&&(w.key!==V.key||w.arg!==V.arg))show(w.key,w.arg,true)});
+/* Help: with "Help: on", hovering the view title shows its explanation */
+function helpOn(){return document.body.classList.contains("helpon")}
+function setHelp(on){document.body.classList.toggle("helpon",on);const b=$("#helpBtn");b.classList.toggle("on",on);b.textContent=on?"Help: on":"Help: off";
+  try{localStorage.setItem("eosview-help",on?"1":"0")}catch(e){}if(!on)$("#tip").classList.add("hidden")}
+$("#helpBtn").onclick=()=>setHelp(!helpOn());
+{let on=true;try{on=localStorage.getItem("eosview-help")!=="0"}catch(e){}setHelp(on)}
+document.addEventListener("mouseover",e=>{const t=$("#tip");const q=e.target.closest&&e.target.closest("[data-hk]");
+  if(!helpOn()||!q||!HELP[q.dataset.hk]){t.classList.add("hidden");return}
+  t.innerHTML=HELP[q.dataset.hk];t.classList.remove("hidden");const b=q.getBoundingClientRect();
+  t.style.left=Math.max(8,Math.min(b.left,innerWidth-t.offsetWidth-8))+"px";t.style.top=(b.bottom+8)+"px"});
+initNav();
+{const w=want();let k="mac";try{k=sessionStorage.getItem("eosview-view")||"mac"}catch(e){}show(w?w.key:k,w?w.arg:"")}
+/*__NAV__*/
+/*__BTNHELP__*/
+</script>
+</body>
+</html>

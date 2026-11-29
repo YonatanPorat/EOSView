@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Config · EOSView</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f8f9fb; --text:#1b1f24; --muted:#5f6b7a; --line:#dde1e6;
+  --accent:#2563eb; --accent-weak:#dbe6fd; --danger:#c62828; --ok:#1f9d55; --warn:#d97706;
+  --chassis:#2a2e33; --chassis2:#1f2226; --chassis-line:#3b4047; --silk:#c9ced6;
+  --p-up:#22c55e; --p-down:#4b5563; --p-admin:#f59e0b; --p-err:#ef4444; --p-sel:#60a5fa;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  --fp-bg1:#f3f3f5; --fp-bg2:#e7e7eb; --fp-line:#c8c8ce; --fp-tile:#ffffff; --fp-tile-line:#d2d2d8; --fp-label:#52525b; --fp-muted:#a1a1aa;
+  --fp-model:#1e3a8a; --fp-up:#5cb85c; --fp-down:#a8adb5; --fp-sel-bg:#e8f0fe;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+    --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+  --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+/* page change: the header stays in place, only the content fades (browsers with
+   cross-document view transitions; others just load the page) */
+@view-transition{navigation:auto}
+header{view-transition-name:pghdr}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0}
+header .meta{color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:6px;cursor:pointer;text-decoration:none;color:inherit;font-size:14px}
+.btn:hover{background:var(--panel2)}
+main{padding:16px 20px;display:flex;flex-direction:column;gap:16px;max-width:1500px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.card>h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0;padding:12px 16px 4px;display:flex;align-items:center;gap:10px}
+.card .body{padding:8px 16px 14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:120px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel2);font-weight:600;color:var(--muted);font-size:12px;position:sticky;top:0;cursor:pointer;user-select:none;white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--accent-weak)}
+.wrap{overflow-x:auto}
+.fs{display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;background:var(--accent-weak);color:var(--accent);margin:1px 4px 1px 0;cursor:pointer;border:0}
+.fs.v{background:var(--panel2);color:var(--text);cursor:default;border:1px solid var(--line)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.muted{color:var(--muted)}
+.note{padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.note.warn{border-color:var(--warn)}
+.note.err{border-color:var(--danger);color:var(--danger)}
+.note.ok{border-color:var(--ok,#2e9d5b);background:color-mix(in srgb,var(--ok,#2e9d5b) 10%,var(--panel))}
+input.q{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);width:min(360px,100%)}
+pre{margin:0;font-size:12px;white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px;max-height:480px;overflow:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);opacity:.55;vertical-align:middle;margin-left:6px}
+.hidden{display:none!important}
+.btn.sm{padding:2px 9px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}
+.btn.del{color:var(--danger)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.note.pend{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--panel))}
+.note.draft{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:30;padding:40px 16px;overflow:auto}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);width:min(760px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.mcard h3{margin:0;font-size:17px}
+.mcard label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.mcard label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:13px}
+.mcard .opts{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.mcard .opts label.chk{align-items:flex-start}.mcard .opts input{margin-top:3px;flex:none}
+.mcard .opts label.chk>span{display:flex;flex-direction:column;gap:1px}
+.mcard .opts label.chk.off{opacity:.5;cursor:not-allowed}
+.mcard .opts small{color:var(--muted);font-size:12px;font-weight:400}
+.mcard input:not([type=checkbox]),.mcard select,.mcard textarea{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:13px}
+.mcard textarea{width:100%;box-sizing:border-box;resize:vertical}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;grid-column:1/-1}
+.mbtns{display:flex;justify-content:flex-end;gap:8px}
+.err{color:var(--danger);font-size:13px;min-height:1px}
+.diff{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;max-height:420px;overflow:auto;white-space:pre}
+.diff .add{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.diff .del{background:color-mix(in srgb,var(--danger) 18%,transparent)}
+@media (max-width:640px){.fgrid,.fgrid2{grid-template-columns:1fr}}
+@media (max-width:700px){header,main{padding-left:16px;padding-right:16px}}
+.chg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;font:600 10.5px system-ui;vertical-align:1px}
+.chg.new{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.chg.changed{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.chg.removed{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+tr.rm td{opacity:.55;text-decoration:line-through}tr.rm td .chg{text-decoration:none;opacity:1}
+.hb{padding:0 7px;border-radius:50%;font-weight:700}
+.lrows{display:flex;flex-direction:column;gap:6px}
+.mcard .lrow select{width:auto}
+.tip{position:fixed;pointer-events:none;background:#111827;color:#f3f4f6;font-size:12.5px;line-height:1.5;padding:9px 12px;border-radius:6px;z-index:60;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:520px;white-space:normal;overflow-wrap:anywhere}
+.tip p{margin:0 0 6px}.tip b{color:#fff}.tip .mono{color:#e5e7eb}.tip.hidden{display:none}
+.helpon .ht{text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:help}
+#helpBtn.on{border-color:var(--accent,#2563eb)}
+.card>h2>.ht{margin-right:auto}
+.card>h2{cursor:pointer;user-select:none}
+.card>h2::before{content:"\25B8";display:inline-block;width:12px;font-size:11px;transition:transform .15s}
+.card:not(.fold)>h2::before{transform:rotate(90deg)}
+.card.fold>h2{padding-bottom:12px}
+.card.fold>:not(h2),.card.fold>h2>:not(.ht){display:none}
+.lockc{font-size:11.5px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--warn);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:auto}
+.note.pend,.note.ro{position:sticky;top:8px;z-index:5}
+.ifp{display:flex;flex-direction:column;gap:6px}.ifp select{max-width:260px}
+.foldbar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:-8px}
+/* settings menu on the left: one card at a time */
+#main.sb{display:grid;grid-template-columns:270px minmax(0,1fr);column-gap:18px;row-gap:16px;align-content:start}
+#main.sb>:not(.gnav){grid-column:2}
+#main.sb>section.card.sbh{display:none}
+#main.sb>section.card>h2{cursor:default}#main.sb>section.card>h2::before{display:none}
+.gnav{grid-column:1;grid-row:1/span 60;align-self:start;position:sticky;top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 8px;max-height:calc(100vh - 90px);overflow:auto}
+.gnav input{width:100%;box-sizing:border-box;margin-bottom:4px}
+.gnav .g{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 8px 4px}
+.gnav a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;color:var(--text);text-decoration:none;font-size:13.5px}
+.gnav a:hover{background:var(--panel2)}.gnav a.on{background:var(--accent-weak);color:var(--accent);font-weight:600}
+.gnav a .s{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.gnav .dt{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok)}.gnav .dt.warn{background:var(--warn)}.gnav .dt.err{background:var(--danger)}.gnav .dt.off{background:var(--line)}
+.gnav .none{padding:8px;font-size:12.5px}
+.gnav [hidden]{display:none}
+.crumb{font-size:12.5px;color:var(--muted);margin-bottom:-8px}
+.gsel{display:none}
+@media (max-width:900px){#main.sb{grid-template-columns:minmax(0,1fr)}#main.sb>:not(.gnav){grid-column:1}.gnav{display:none}.gsel{display:block;width:100%}.crumb{display:none}}
+.subh{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0;padding:14px 16px 6px;border-top:1px solid var(--line);font-weight:600}
+.subt th:first-child,.subt td:first-child{width:200px}
+.chip{display:inline-block;padding:1px 8px;margin:2px 6px 2px 0;border:1px solid var(--line);border-radius:10px;font-size:12px}
+.fsec{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.fsec:first-child{border-top:0;padding-top:0;margin-top:0}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="host">Global Config</h1>
+  <div class="meta"><span>Global configuration</span><span id="model"></span><span id="eos"></span><span id="pgv"></span></div>
+  <div class="spacer"></div>
+  <button class="btn" id="refresh" type="button" title="Read the configuration again">Refresh</button>
+  <button class="btn" id="helpBtn" type="button" data-menu title="Show an explanation when hovering over the card titles">Help: on</button>
+  <button class="btn" id="theme" type="button" data-menu>Theme</button>
+</header>
+<div id="tip" class="tip hidden"></div>
+<div id="modal" class="modal hidden"></div>
+<main id="main"><div class="note muted">Loading…</div></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+try{const t=localStorage.getItem("eosview-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+$("#theme").onclick=()=>{const r=document.documentElement,cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  r.dataset.theme=cur==="dark"?"light":"dark";try{localStorage.setItem("eosview-theme",r.dataset.theme)}catch(e){}};
+$("#refresh").onclick=()=>load();
+const D={data:null};
+let CSRF=null;
+async function post(path,body){
+  if(!CSRF){const s=await (await fetch("/api/session",{credentials:"same-origin"})).json();CSRF=s.csrf}
+  const r=await fetch(path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":CSRF||""},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+function modal(h){const m=$("#modal");m.innerHTML=`<div class="mcard">${h}</div>`;m.classList.remove("hidden");m.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal)}
+function closeModal(){$("#modal").classList.add("hidden");$("#modal").innerHTML=""}
+$("#modal").addEventListener("mousedown",e=>{if(e.target.id==="modal")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+function diffHtml(t){return t.split("\n").map(l=>`<div class="${l[0]==="+"&&!l.startsWith("+++")?"add":l[0]==="-"&&!l.startsWith("---")?"del":""}">${esc(l)||"&nbsp;"}</div>`).join("")}
+const val=s=>($(s)||{}).value!=null?$(s).value.trim():"";
+const canEdit=()=>D.data&&(D.data.privilege||0)>=15&&!D.data.pending;
+
+/* short explanations, shown with the ? buttons */
+const HELP={
+ l3if:"<b>Layer-3 interfaces</b> have an IP address and belong to one VRF: <b>VLAN interfaces</b> (SVIs, <span class='mono'>interface VlanN</span>) are the gateway of a VLAN, <b>routed ports</b> are Ethernet ports set to <span class='mono'>no switchport</span>, and <b>loopbacks</b> are always-up addresses.<br><br><b>Moving to another VRF</b>: <span class='mono'>vrf NAME</span> under the interface (<span class='mono'>no vrf</span> = default VRF). EOS removes the interface's IP addresses when its VRF changes, so EOSView sends them again in the same change.<br><br>Routing between VLANs needs <b>IP routing</b> on in that VRF (IP routing card). Changes here use the rollback timer: if you lose access, EOS restores the previous configuration.",
+ hostname:"The switch name: shown in the CLI prompt, in LLDP to neighbours, in syslog messages and in this GUI.",
+ routing:"<b>VRFs</b> (virtual routing and forwarding) are separate routing tables on one switch, e.g. a management VRF, a campus VRF and a guest VRF. VLAN interfaces (SVIs) belong to one VRF.<br><br><b>IP routing is set per VRF and per address family</b>: <span class='mono'>ip routing [vrf X]</span> for IPv4 and <span class='mono'>ipv6 unicast-routing [vrf X]</span> for IPv6.<br><br><b>IP routing</b> lets the switch route between its VLANs (SVIs) and to a default gateway, i.e. work as a layer-3 switch. Off, it only bridges inside each VLAN and is reached through its management address.<br><br><b>License:</b> basic routing (SVIs, static routes) is included, but some layer-3 features need a matching license for the platform; check the license with your Arista partner before enabling features that need it (<span class='mono'>show license</span>).<br><br><b>Default gateway</b> (<span class='mono'>ip route 0.0.0.0/0</span>): where the switch sends traffic for networks it does not know, in the default VRF. A management VRF has its own default route, set with the management address.",
+ users:"Local user accounts of the switch, used when the switch checks passwords itself (AAA local, the default). With TACACS+ or RADIUS they are the fallback when the servers cannot be reached.<br><br><b>Privilege 15 / network-admin</b>: full access, can change the configuration. <b>Privilege 1 / network-operator</b>: read-only.<br><br>Passwords are sent to the switch only as a SHA-512 hash, never in clear text.",
+ vlans:"VLANs defined on the switch. A VLAN must exist before ports can use it (access, native or allowed VLAN). The <b>Ports</b> column counts the ports that use the VLAN as access, native or voice VLAN.<br><br>Deleting a VLAN that ports still use makes those ports stop forwarding it. VLAN 1 cannot be deleted. VLAN changes apply at once (no rollback timer) and need <b>Save config</b> to survive a reload.",
+ dns:"Name servers the switch uses to resolve host names (ping, NTP and syslog server names, etc.). The VRF must be the one the servers are reached through, usually the management VRF.",
+ ntp:"NTP keeps the switch clock right: log time stamps, certificates and CloudVision depend on it. Use at least two servers; <b>prefer</b> marks the one used when several are equally good. The VRF is the one the servers are reached through.<br><br><b>Time zone</b> only changes how times are shown (for example Asia/Jerusalem); the switch keeps UTC internally.",
+ syslog:"Remote syslog servers that receive the switch's log messages (UDP 514), so they are kept after a reload and can be searched centrally.",
+ support:"A <b>support bundle</b> is the file Arista TAC asks for when you open a case: <span class='mono'>show tech-support</span>, logs, agent state and core files in one zip (usually 20-60 MB). EOSView runs <span class='mono'>send support-bundle flash: case-number N</span> on the switch; with the case number in the file name TAC matches it to the case.<br><br>Creating it takes a few minutes and some CPU; the switch keeps forwarding traffic, but it is better done in a quiet time. Only one runs at a time, it needs 300 MB free on flash, and EOSView keeps only the newest bundle it made (older ones it made are deleted, so flash does not fill up).<br><br><b>Send it to TAC</b>: either <b>Download</b> it to your computer and attach it to the case on the Arista support portal, or <b>Upload</b> it straight from the switch to the upload server / link TAC gave you for the case (ftp://, scp://, sftp:// or https://). Upload needs the switch to reach that server from the chosen VRF.",
+ dot1x:"<b>Dynamic authorization (CoA)</b> lets the RADIUS server change or end a session (e.g. move a device to another VLAN after posture check). <b>LLDP bypass</b> lets LLDP through on ports that are not authenticated yet, so phones and access points can be discovered. <b>RADIUS unresponsive</b>: what to do when no RADIUS server answers (use cached results, else allow traffic or a VLAN). <b>EAPOL unresponsive</b>: VLAN for devices that do not speak 802.1X. <b>av-pairs</b>: extra attributes (LLDP / DHCP information) sent to the RADIUS server for profiling.<br><br><b>802.1X</b> lets a port forward traffic only after the device on it is authenticated by a <b>RADIUS</b> server (user / certificate, or <b>MAB</b>: its MAC address when it cannot do 802.1X, e.g. printers and cameras).<br><br>Global settings here: <span class='mono'>dot1x system-auth-control</span> turns 802.1X on for the switch, <span class='mono'>aaa authentication dot1x default group radius</span> sends the checks to the RADIUS servers, and accounting reports sessions to them.<br><br>Turning it on does not change any port: each port is set to 802.1X / MAB on the Interface Config page.",
+ radius:"<b>Server groups</b> (<span class='mono'>aaa group server radius NAME</span>) collect servers; AAA methods such as 802.1X authentication and accounting then point at a group. <span class='mono'>group radius</span> means all configured servers.<br><br><b>RADIUS servers</b> (<span class='mono'>radius-server host</span>) check users and devices for the switch: for 802.1X / MAB on ports, and for switch sign-in when AAA is set to use RADIUS.<br><br>Each server needs the <b>shared key</b> that is also configured on the server (e.g. Arista AGNI or FreeRADIUS), and the <b>VRF</b> it is reached through. The <b>source interface</b> sets the address the switch uses toward the servers: the server must know that address as a RADIUS client.<br><br>The key is stored on the switch encrypted; EOSView never shows or keeps it.",
+ addrlock:"<b>Address locking</b> (IP Locking) lets a port pass only IP and ARP packets whose source address was given to that host by DHCP (or set as a static lease). It stops a host from taking another host's address (IP / ARP spoofing) and drops DHCP answers coming from access ports, so nobody can act as a rogue DHCP server.<br><br><b>How the switch learns the addresses</b><br>&bull; <b>DHCP ACK</b> (EOS 4.36 and later): the switch reads the DHCP answers arriving on the port(s) toward the DHCP server (usually the uplink). Nothing is needed on the DHCP server.<br>&bull; <b>DHCP LeaseQuery</b> (all releases): the switch asks the DHCP server which address a MAC holds (RFC 4388). The server must support and allow lease queries, and the switch needs a layer-3 interface that reaches it.<br>&bull; <b>Rogue DHCP protection only</b>: no addresses are learned and no IP or ARP packets are dropped; only DHCP server answers from locked ports are dropped.<br><br><b>Where it applies</b>: on VLANs (all member ports) or on single ports. Exclude uplinks and other switch-to-switch ports. IPv6 offers only the protection mode (router advertisements, redirects and DHCPv6 answers from hosts are dropped).<br><br><b>Why EOS 4.36 or later</b>: no dependency on DHCP LeaseQuery, which many DHCP servers do not offer or block by default; no layer-3 interface toward the DHCP server; DHCP relay can run on the same switch; DHCP packet counters per port, and from 4.36.2 a log message for every dropped rogue DHCP answer.<br><br><b>Does not work together with</b>: MLAG, DHCP snooping, ARP inspection, IP source guard, 802.1X device profiling by DHCP options, and <span class='mono'>ip address dhcp</span> on the switch. Hosts with a fixed address need a static lease, otherwise their traffic is dropped.",
+ acls:"An <b>IP access list</b> (ACL) is an ordered list of permit / deny rules. The switch checks a packet against the rules from the lowest number up and uses the first rule that matches; a packet that matches no rule is denied.<br><br><b>Extended</b> lists match protocol, source, destination and ports: <span class='mono'>permit tcp 10.0.0.0/8 any eq 443</span>, <span class='mono'>deny ip host 10.1.1.5 any</span>, <span class='mono'>permit icmp any any</span>. <b>Standard</b> lists match only the source: <span class='mono'>permit 10.0.0.0/8</span>.<br><br>An access list does nothing until it is used: as a filter of a monitor session or packet capture, on an interface, on the control plane (who may reach the switch itself), or for SNMP.<br><br>Take care with a list that protects the switch itself (control plane): a wrong rule can cut off management access. Apply with the rollback timer; if you lose access, EOS restores the previous list by itself.",
+ portchannel:"<b>Port-channels</b> (link aggregation, LAG) bundle several ports into one logical link: more bandwidth and the link stays up when one cable fails. Typical uses: an uplink to the distribution switch, or two ports to a server.<br><br><b>LACP active</b> (recommended) negotiates with the other side and only bundles ports that reach the same device; <b>passive</b> waits for the other side to start; <b>static (on)</b> bundles without any check, so a wrong cable can create a loop.<br><br>The VLAN settings are made on the port-channel; the member ports follow it. Both ends must be configured the same way. A member shown in red is not bundled (cable down, other side not configured, or different speed).",
+ mlag:"<b>MLAG</b> (multi-chassis link aggregation) makes two switches act as one toward the devices below them: a server or access switch connects one cable to each switch and bundles them in one port-channel (LACP). If one switch fails, traffic keeps flowing through the other, and both links are used without spanning tree blocking one.<br><br>The two switches are joined by the <b>peer link</b> (a port-channel of direct cables) and talk over a <b>peer VLAN</b> (usually 4094) with a small subnet (e.g. 10.255.255.0/30). Each port-channel toward a device gets the same <b>MLAG id</b> on both switches.<br><br>Both switches need: the same domain ID, peer VLAN and EOS version; swapped local / peer addresses. The reload delay keeps ports down after a reload until MLAG is ready.",
+ snmp:"<b>SNMP</b> lets monitoring systems (e.g. PRTG, Zabbix, LibreNMS, SolarWinds) read the switch: interface traffic, errors, CPU, temperature.<br><br><b>Community</b>: the shared password of SNMP v2c; read-only is enough for monitoring. <b>Agent VRF</b>: the VRF the monitoring server reaches the switch through (usually the management VRF). <b>Trap receivers</b> get messages from the switch when something happens (link down, power supply fault...).<br><br><b>SNMPv3</b> replaces the shared community with users and passwords, and can encrypt the traffic: a <b>group</b> sets the security level (priv = authentication + encryption) and what may be read or written; each <b>user</b> belongs to a group and has an authentication password (SHA) and a privacy password (AES).<br><br>The control-plane ACL must also allow SNMP (UDP 161) from the monitoring server; the default ACL does.",
+ banner:"The <b>login banner</b> (<span class='mono'>banner login</span>) is shown before sign-in on SSH and the console, and EOSView shows it on its own sign-in page too. Typically a legal notice such as 'Authorized access only'.",
+ monitor:"A <b>monitor session</b> (port mirroring, SPAN) copies the traffic of source ports to a destination port, where an analyzer (e.g. a laptop running Wireshark) records it.<br><br><b>Direction</b>: rx = received by the source ports, tx = sent by them, both. An <b>IP access list</b> limits the copy to matching traffic (filtered in hardware).<br><br>The destination port carries only the copy. To capture on the switch itself (no analyzer), use <b>Packet capture</b>.",
+ mtu:"<b>L3 MTU</b> is the largest IP packet a routed port or VLAN interface sends without fragmenting. <span class='mono'>interface defaults / mtu</span> sets it for all of them; a port's own <span class='mono'>mtu</span> wins.<br><br><b>L2 MTU</b> (<span class='mono'>l2 mtu</span>, per port) is the largest Ethernet frame the port accepts; not every switch supports it. Both ends of a link should use the same values.",
+ stp:"Spanning tree blocks redundant links so that the network has no loops.<br><br><b>Mode</b>: <b>mstp</b> (EOS default) or <b>rstp</b> run one tree for all VLANs; <b>rapid-pvst</b> runs one tree per VLAN (compatible with PVST+); <b>none</b> turns STP off: only for switches without redundant links.<br><br><b>Bridge priority</b>: lower wins the root election (multiple of 4096). Give the core / distribution switch a low value (e.g. 4096) and leave access switches at 32768.<br><br><b>BPDU guard on edge ports</b>: shuts an edge (portfast) port that receives a spanning-tree packet, so a switch plugged into a user port cannot create a loop."};
+function addRow(btn,cols){return btn?`<tr class="addrow"><td colspan="${cols}" style="border-bottom:0">${btn}</td></tr>`:""}
+function help(k){return `<button class="btn sm hb" data-help="${k}" title="What is this?">?</button>`}
+function showHelp(k){const t={hostname:"Host name",routing:"IP routing",users:"Users",vlans:"VLANs",dns:"DNS",ntp:"NTP and time zone",syslog:"Syslog",portchannel:"Port-channels",mlag:"MLAG",acls:"IP access lists",addrlock:"Address locking",snmp:"SNMP",banner:"Login banner",dot1x:"802.1X",radius:"RADIUS servers",stp:"Spanning tree",mtu:"MTU",monitor:"Port mirroring",support:"Support bundle for Arista TAC"}[k];
+  modal(`<h3>${t}</h3><div style="font-size:13.5px;line-height:1.55">${HELP[k]}</div><div class="mbtns"><button class="btn" data-close>Close</button></div>`)}
+
+async function load(){
+  let d;
+  try{const r=await fetch("/api/system",{credentials:"same-origin"});
+    if(r.status===401){$("#main").innerHTML=`<div class="note warn">You are not signed in. <a href="/">Sign in on the Interface Config page</a>, then reload this page.</div>`;return}
+    d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status))}
+  catch(e){$("#main").innerHTML=`<div class="note err">Could not read the configuration: ${esc(e.message)}</div>`;return}
+  D.data=d;render()}
+function vrfSel(id,cur){const v=D.data.vrfs.includes(cur)||!cur?D.data.vrfs:[...D.data.vrfs,cur];const def=cur||D.data.mgmtVrf||"default";
+  return `<select id="${id}">${v.map(x=>`<option ${x===def?"selected":""}>${esc(x)}</option>`).join("")}</select>`}
+function render(){
+  const d=D.data,c=d.config,E=canEdit();
+  $("#host").textContent=(d.hostname||"switch")+" · Global Config";document.title=(d.hostname||"")+" · Global Config";
+  $("#model").textContent=d.model||"";$("#eos").textContent=d.eos?"EOS "+d.eos:"";$("#pgv").textContent="EOSView "+(d.version||"");
+  const ed=(sec,label)=>E?`<button class="btn sm" data-edit="${sec}">${label||"Edit"}</button>`:"";
+  const p=d.pending;
+  let h="";
+  if(p)h+=`<div class="note pend"><b>A change is waiting for confirmation</b> (${esc(p.summary||"")}, by ${esc(p.user)}). EOS rolls it back automatically in <b id="pleft" data-until="${Date.now()+p.left*1000}">${fmtLeft(p.left)}</b> unless it is confirmed. Check that the switch still works as expected, then <button class="btn primary" id="pconf">Confirm</button></div>`;
+  if(window.pgSaveState)pgSaveState(d.unsaved);
+  if((d.privilege||0)<15)h+=`<div class="note ro"><b>Read-only.</b> User <span class="mono">${esc(d.me||"")}</span> has privilege ${d.privilege||0}; Edit buttons appear only for privilege 15.</div>`;
+  const row=(k,v)=>`<tr><th style="width:200px;cursor:default">${k}</th><td>${v}</td></tr>`;
+  h+=`<section class="card"><h2>${ht("Host name","hostname")} ${ed("hostname")}</h2><div class="wrap"><table>${row("Host name",`<span class="mono">${esc(c.hostname||"–")}</span>`)}</table></div></section>`;
+  {const on=x=>x?'<span style="color:var(--ok)">● on</span>':'<span class="muted">● off</span>',gw=x=>x?`<span class="mono">${esc(x)}</span>`:'<span class="muted">–</span>';
+  h+=`<section class="card"><h2>${ht("IP routing","routing")}</h2><div class="wrap"><table><thead><tr><th>VRF</th><th>IPv4 routing</th><th>IPv6 routing</th><th>IPv4 default gateway</th><th>IPv6 default gateway</th><th>Used by</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${c.vrfList.map(n=>{const v=c.vrfs[n],u=(c.vrfUse||{})[n]||[];return `<tr><td class="mono">${esc(n)}${n===d.mgmtVrf?' <span class="muted" style="font-size:11.5px">(management)</span>':""}</td><td>${on(v.ipv4)}${v.ipv4Extra?` <span class="muted mono" style="font-size:11.5px">${esc(v.ipv4Extra)}</span>`:""}</td><td>${on(v.ipv6)}</td><td>${gw(v.gw4)}</td><td>${gw(v.gw6)}</td>
+      <td class="muted" style="font-size:12px" title="${esc(u.join("\n"))}">${u.length?esc(u.slice(0,3).join(", "))+(u.length>3?` +${u.length-3}`:""):"–"}</td>
+      ${E?`<td style="white-space:nowrap;text-align:right"><button class="btn sm" data-rt="${esc(n)}">Edit</button> ${n==="default"||n===d.mgmtVrf||u.length?"":`<button class="btn sm del" data-vrfdel="${esc(n)}" title="Delete VRF">✕</button>`}</td>`:""}</tr>`}).join("")}
+    ${addRow(E?`<button class="btn sm" id="vrfadd">+ Add VRF</button>`:"",7)}</tbody></table>
+    <div class="body muted" style="font-size:12px">Routing is set per VRF and per address family. Some layer-3 features need a matching license on this platform: check <span class="mono">show license</span> before enabling them.</div></div></section>`;
+  const KIND={svi:"VLAN interface",routed:"Routed port",loopback:"Loopback",mgmt:"Management"},L3=c.l3||[];
+  h+=`<section class="card"><h2>${ht("Layer-3 interfaces","l3if")}</h2><div class="wrap"><table><thead><tr><th>Interface</th><th>Type</th><th>VRF</th><th>IP addresses</th><th>Description</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${L3.map(x=>`<tr><td class="mono">${esc(x.name)}${x.shut?' <span class="muted" style="font-size:11.5px">(shutdown)</span>':""}</td><td>${KIND[x.kind]||""}</td><td class="mono">${esc(x.vrf)}</td>
+      <td class="mono" style="font-size:12.5px">${x.ip.length?x.ip.map(esc).join("<br>"):'<span class="muted">none</span>'}</td><td>${esc(x.desc)||'<span class="muted">–</span>'}</td>
+      ${E?`<td style="white-space:nowrap;text-align:right">${x.kind==="mgmt"?'<span class="muted" style="font-size:12px" title="The management port is changed from the CLI">CLI only</span>':`<button class="btn sm" data-l3="${esc(x.name)}">Edit</button>`} ${x.kind==="svi"?`<button class="btn sm del" data-l3del="${esc(x.name)}" title="Delete VLAN interface">✕</button>`:""}</td>`:""}</tr>`).join("")||`<tr><td colspan="6" class="muted">No layer-3 interfaces</td></tr>`}
+    ${addRow(E?`<button class="btn sm" id="l3add">+ Add VLAN interface</button>`:"",6)}</tbody></table>
+    <div class="body muted" style="font-size:12px">Routed Ethernet ports are set to Routed on the Interface Config page; their VRF and IP can be changed there or here. Moving an interface to another VRF removes its addresses in EOS: EOSView sends them again in the same change.</div></div></section>`;}
+  h+=`<section class="card"><h2>${ht("Users","users")}</h2><div class="wrap"><table><thead><tr><th>User</th><th>Privilege</th><th>Role</th><th>Password</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${c.users.map(u=>`<tr><td class="mono">${esc(u.name)}${u.name===d.me?' <span class="muted" style="font-size:11.5px">(you)</span>':""}</td><td>${u.privilege}</td><td>${esc(u.role||"–")}</td><td>${u.password?"set":'<span style="color:var(--warn)">none</span>'}</td>${E?`<td style="white-space:nowrap"><button class="btn sm" data-user="${esc(u.name)}">Edit</button> ${u.name===d.me?"":`<button class="btn sm del" data-udel="${esc(u.name)}">✕</button>`}</td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="muted">No local users</td></tr>`}
+    ${addRow(ed("useradd","+ Add user"),5)}</tbody></table></div></section>`;
+  h+=`<section class="card"><h2>${ht("VLANs","vlans")}</h2><div class="wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Ports</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${(d.vlans||[]).map(v=>`<tr><td class="mono">${v.id}</td><td>${esc(v.name)}</td><td>${v.ports}</td>${E?`<td style="white-space:nowrap;text-align:right"><button class="btn sm" data-vren="${v.id}">Rename</button> ${v.id===1?"":`<button class="btn sm del" data-vdel="${v.id}" title="Delete VLAN">✕</button>`}</td>`:""}</tr>`).join("")}
+    ${addRow(E?`<button class="btn sm" id="vadd">+ Add VLAN</button>`:"",4)}</tbody></table></div></section>`;
+  h+=`<section class="card"><h2>${ht("DNS","dns")} ${ed("dns")}</h2><div class="wrap"><table>
+    ${row("Name servers",c.dns.servers.length?c.dns.servers.map(s=>`<span class="mono">${esc(s.ip)}</span> <span class="muted">(VRF ${esc(s.vrf)})</span>`).join("<br>"):'<span class="muted">none</span>')}
+    ${row("Domain name",c.dns.domain?`<span class="mono">${esc(c.dns.domain)}</span>`:'<span class="muted">none</span>')}</table></div></section>`;
+  h+=`<section class="card"><h2>${ht("NTP and time zone","ntp")} ${ed("ntp")}</h2><div class="wrap"><table>
+    ${row("NTP servers",c.ntp.servers.length?c.ntp.servers.map(s=>`<span class="mono">${esc(s.host)}</span> <span class="muted">(VRF ${esc(s.vrf)}${s.prefer?", prefer":""})</span>`).join("<br>"):'<span style="color:var(--warn)">none: the clock is not synchronised</span>')}
+    ${row("Time zone",esc(c.ntp.timezone||"UTC (default)"))}
+    ${(()=>{const n=d.ntpStatus;if(!n||(!n.line&&!(n.peers||[]).length))return c.ntp.servers.length?row("Status",'<span class="muted">not available on this switch</span>'):"";
+      const ok=/^synchroni[sz]ed/i.test(n.line||"");
+      return row("Status",`<span style="color:var(${ok?"--ok":"--warn"})">● ${ok?"synchronised":"not synchronised"}</span> <span class="muted" style="font-size:12.5px">${esc(n.line||"")}</span>`)})()}
+    </table></div>${(()=>{const P=(d.ntpStatus&&d.ntpStatus.peers)||[];if(!P.length)return"";
+      const cond=v=>{const x=String(v||"").toLowerCase();return x==="sys.peer"?'<span style="color:var(--ok)">● in use</span>':/candidate|backup|selected|pps/.test(x)?'<span style="color:var(--ok)">● usable</span>':/reject|false|outlyer|excess|unreach|insane/.test(x)?`<span style="color:var(--danger)">● ${esc(x)}</span>`:`<span class="muted">● ${esc(x||"–")}</span>`};
+      const ms=v=>v==null?"–":Number(v).toFixed(2)+" ms";
+      const why=p=>{const x=String(p.condition||"").toLowerCase(),r=[],ip=p.ip||p.host;
+        if(x==="sys.peer")return"The switch takes its time from this server now.";
+        if(/candidate|backup|selected|pps/.test(x))return"Good server, kept as a backup next to the one in use.";
+        if(p.ip==="0.0.0.0"||String(p.refid).toUpperCase()==="DNS")r.push("The name was not resolved, so no request was sent.");
+        else if(p.reach===0){r.push("No answer from this server in the last "+(p.reachOf||8)+" polls. Check that the switch reaches it on UDP port 123 in this VRF (route, ACL, firewall).");
+          if(["8.8.8.8","8.8.4.4"].includes(ip))r.push(ip+" is a DNS server, not an NTP server. Use time.google.com instead.");}
+        else{if(p.stratum==null||p.stratum>=16||/^(INIT|STEP)$/i.test(String(p.refid).replace(/\./g,"")))r.push("The server itself is not synchronised (stratum 16), so it is not trusted.");
+          if(p.offset!=null&&Math.abs(p.offset)>1e6)r.push("The switch clock is "+Math.round(Math.abs(p.offset)/60000)+" min away from this server. A jump over 1000 s is usually refused: set the clock once by hand (clock set) and NTP takes over.");
+          if(p.reach!=null&&p.reach<4)r.push("Only "+p.reach+" of the last "+(p.reachOf||8)+" polls answered. NTP needs several good answers before it uses a server: wait a few minutes (it polls every 64 s or more). If it stays low, replies are lost on the way.");}
+        if(/false/.test(x))r.push("Its time disagrees with the other servers.");
+        else if(/outly/.test(x))r.push("Its time is further off than the other servers; kept only as a fallback.");
+        else if(/excess/.test(x))r.push("More servers than needed: NTP keeps the best ones. Harmless.");
+        if(!r.length)r.push("NTP's clock selection did not pick this server, usually because it disagrees with the other servers or with the switch clock.");
+        return r.join(" ")};
+      return `<h3 class="subh">Servers (show ntp associations)</h3><div class="wrap subt"><table><thead><tr><th>Server</th><th>State</th><th>Stratum</th><th>Offset</th><th>Delay</th><th>Reachable</th></tr></thead><tbody>
+        ${P.map(p=>{const unres=p.ip==="0.0.0.0"||String(p.refid).toUpperCase()==="DNS";return `<tr><td class="mono">${esc(p.host)}${p.ip&&p.ip!==p.host&&p.ip!=="0.0.0.0"?` <span class="muted">${esc(p.ip)}</span>`:""}${unres?`<div style="font-family:system-ui;font-size:12px;color:var(--danger);margin-top:2px">The name was not resolved (no DNS answer): add a DNS server in the DNS card, or check that the switch reaches it in this VRF. An IP address works without DNS.</div>`:""}</td><td><span title="${esc(why(p))}" style="cursor:help;border-bottom:1px dotted var(--muted)">${cond(p.condition)}</span></td><td>${p.stratum!=null&&p.stratum<16?p.stratum:'<span class="muted">–</span>'}</td><td class="mono">${ms(p.offset)}</td><td class="mono">${ms(p.delay)}</td>
+          <td>${p.reach==null?"–":`<span style="color:var(${p.reach===0?"--danger":p.reach<p.reachOf?"--warn":"--ok"})">${p.reach}/${p.reachOf}</span> <span class="muted" style="font-size:12px">last polls answered</span>`}</td></tr>`}).join("")}</tbody></table></div>`})()}</section>`;
+  h+=`<section class="card"><h2>${ht("Syslog servers","syslog")} ${ed("syslog")}</h2><div class="wrap"><table>
+    ${row("Servers",c.syslog.length?c.syslog.map(s=>`<span class="mono">${esc(s.host)}</span> <span class="muted">(VRF ${esc(s.vrf)})</span>`).join("<br>"):'<span class="muted">none: logs stay on the switch only</span>')}</table></div></section>`;
+  {const x=c.dot1x,on=(t,m)=>`<span style="color:var(--ok)">● on</span>${t?` <span class="muted${m===0?"":" mono"}" style="font-size:12px">${t}</span>`:""}`,off=t=>`<span class="muted">● ${t||"off"}</span>`,
+    grp=m=>{const g=(m||"").replace(/^(start-stop )?group /,"").split(" ")[0];return g==="radius"?'all RADIUS servers <span class="muted mono" style="font-size:12px">group radius</span>':`group <span class="mono">${esc(g)}</span>`},
+    st=`<table class="subt">`;
+    h+=`<section class="card"><h2>${ht("802.1X (port authentication)","dot1x")} <button class="btn sm" id="d1st">Status…</button> ${ed("dot1x")}</h2><div class="wrap"><table class="subt">
+    ${row("802.1X on the switch",x.enabled?on("dot1x system-auth-control"):off())}
+    ${row("Authentication",x.authMethod?grp(x.authMethod):'<span style="color:var(--warn)">not set</span>')}
+    ${row("Accounting",x.acctMethod?`${grp(x.acctMethod)} <span class="muted">· update every ${x.acctInterval?esc(x.acctInterval)+" s":"default interval"}</span>`:off())}</table>
+    <div class="subh">Session handling</div>${st}
+    ${row("Dynamic authorization (CoA)",x.dynAuth?on("the RADIUS server may change or end sessions",0):off())}
+    ${row("LLDP bypass",x.lldpBypass?on("LLDP passes before authentication",0):off())}</table>
+    <div class="subh">When there is no answer</div>${st}
+    ${row("RADIUS server down",x.aaaUnresp?(x.aaaUnresp==="allow"?"Use cached results, else allow traffic":`Use cached results, else allow VLAN <span class="mono">${esc(x.aaaUnresp)}</span>`):'<span class="muted">Default: ports stay unauthorized</span>')}
+    ${row("Client without 802.1X",x.eapolUnrespVlan?`Allow VLAN <span class="mono">${esc(x.eapolUnrespVlan)}</span>`:'<span class="muted">Default: MAB or unauthorized</span>')}</table>
+    <div class="subh">Information sent to RADIUS</div>${st}
+    ${row("Attributes (av-pairs)",x.avPairs.length?x.avPairs.map(a=>`<span class="chip mono">${esc(a)}</span>`).join(""):'<span class="muted">none</span>')}</table>
+    <div class="body muted" style="font-size:12px;border-top:1px solid var(--line)">Servers and server groups are in the RADIUS servers card. Ports are set to 802.1X / MAB one by one on the Interface Config page.</div></div></section>`;
+  h+=`<section class="card"><h2>${ht("RADIUS servers","radius")} ${ed("radius")}</h2><div class="wrap"><table>
+    ${row("Servers",x.radius.length?x.radius.map(r=>`<span class="mono">${esc(r.host)}</span> <span class="muted">(VRF ${esc(r.vrf)}${r.key?", key set":", no key"})</span>`).join("<br>"):'<span class="muted">none</span>')}
+    ${row("Source interface",x.srcIf.length?x.srcIf.map(i=>`<span class="mono">${esc(i.intf)}</span> <span class="muted">(VRF ${esc(i.vrf)})</span>`).join("<br>"):'<span class="muted">default</span>')}</table></div>
+    <h3 class="subh">Server groups</h3><div class="wrap subt"><table><thead><tr><th>Group</th><th>Servers</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${x.groups.map(g=>`<tr><td class="mono">${esc(g.name)}</td><td class="mono">${g.servers.map(v=>esc(v.host)+(v.vrf!=="default"?` <span class="muted">(${esc(v.vrf)})</span>`:"")).join(", ")||'<span class="muted">none</span>'}</td>${E?`<td style="text-align:right;white-space:nowrap"><button class="btn sm" data-rg="${esc(g.name)}">Edit</button> <button class="btn sm del" data-rgd="${esc(g.name)}">✕</button></td>`:""}</tr>`).join("")||`<tr><td colspan="3" class="muted">No groups: methods use <span class="mono">group radius</span> (all servers)</td></tr>`}
+    ${addRow(E?`<button class="btn sm" data-rg="">+ Add server group</button>`:"",3)}</tbody></table></div></section>`;}
+  {const a=d.addrLock||{vlans:[],ports:[],conflicts:[],servers:[],serverIfs:[],leases:[]},s=a.status||{},ev=eosVer(d.eos);
+  const old36=ev&&verLt(ev,[4,36,0]),old31=ev&&verLt(ev,[4,31,0]),EA=E&&!old31;
+  const yes=x=>x?'<span style="color:var(--ok)">● on</span>':'<span class="muted">● off</span>';
+  const modeTxt={ack:"DHCP ACK packets seen on the server port(s)",query:"DHCP LeaseQuery to the DHCP server",guard:"none: rogue DHCP protection only (no address enforcement)"}[a.mode]||'<span class="muted">not set</span>';
+  const excl=a.ports.filter(p=>p.off4||p.off6),pp=a.ports.filter(p=>p.ipv4||p.ipv6||p.deny.length);
+  h+=`<section class="card"><h2>${ht("Address locking","addrlock")} <button class="btn sm" id="alst">Status…</button> ${EA?`<button class="btn sm" data-edit="addrlock">${a.configured?"Edit":"Set up…"}</button>`:""}</h2>
+    ${old36?`<div class="body"><div class="note warn" style="font-size:12.5px"><b>EOS 4.36 or later is recommended for address locking</b> (this switch runs ${esc(d.eos)}). From 4.36 the switch learns the allowed addresses from the DHCP answers it sees, so the DHCP server does not have to support LeaseQuery, no layer-3 interface toward the DHCP server is needed, and DHCP relay can run on the same switch. ${old31?"<b>On this release address locking can only be viewed here</b>: editing needs the VLAN and port sub-modes of EOS 4.31.":"On this release only the rogue DHCP protection mode can be set up here."} ${pgUpLink()}</div></div>`:""}
+    ${a.conflicts.length?`<div class="body"><div class="note warn" style="font-size:12.5px">${a.conflicts.map(esc).join("<br>")}</div></div>`:""}
+    <div class="wrap"><table>
+    ${row("State",s.line?`<span style="color:var(${s.active?"--ok":"--warn"})">● ${esc(s.line)}</span>`:a.configured?(a.disabled?'<span class="muted">● disabled</span>':'<span class="muted">configured</span>'):'<span class="muted">● not configured</span>')}
+    ${a.configured?`${row("Addresses learned from",modeTxt+(s.source?` <span class="muted">(switch reports: ${esc(s.source)})</span>`:""))}
+    ${a.mode==="ack"?row("DHCP server port(s)",a.serverIfs.map(x=>`<span class="chip mono">${esc(x)}</span>`).join("")):""}
+    ${a.mode==="query"?row("Local interface",`<span class="mono">${esc(a.localIf)}</span>`):""}
+    ${a.mode!=="guard"?row("DHCP servers",a.servers.length?a.servers.map(x=>`<span class="chip mono">${esc(x)}</span>`).join(""):'<span class="muted">any (all DHCP answers on the server ports)</span>'):""}
+    ${row("IPv6 protection",yes(a.enf6Off))}
+    ${row("Keep addresses after MAC ages out",yes(a.expMacOff))}
+    ${row("Logging",[a.logDenied?"denied address drops":"",a.logDhcp?"dropped DHCP server packets":""].filter(Boolean).join(", ")||'<span class="muted">off</span>')}
+    ${a.leases.length?row("Static leases",a.leases.map(x=>`<span class="chip mono">${esc(x.ip)} = ${esc(x.mac)}</span>`).join("")):""}`:""}
+    ${row("Excluded ports",(excl.map(p=>`<span class="chip mono">${esc(p.name)}</span>`).join("")||'<span class="muted">none</span>')+(EA?` <button class="btn sm" data-edit="addrlockexcl" style="float:right">Edit</button>`:""))}
+    ${row("Ports set one by one",(pp.map(p=>`<span class="chip mono">${esc(p.name)}${p.ipv4?" v4":""}${p.ipv6?" v6":""}${p.enfOff?" (protection only)":""}${p.deny.length?" deny "+p.deny.map(esc).join(" "):""}</span>`).join("")||'<span class="muted">none</span>')+` <a href="/" target="_blank" rel="noopener" style="float:right;font-size:12.5px">Set on the Interface Config page…</a>`)}
+    </table></div>
+    <h3 class="subh">VLANs with address locking</h3><div class="wrap subt"><table><thead><tr><th>VLAN</th><th>IPv4</th><th>IPv6</th><th>IPv4 enforcement</th>${EA?"<th></th>":""}</tr></thead><tbody>
+    ${a.vlans.filter(v=>v.ipv4||v.ipv6||v.enfOff).map(v=>`<tr><td class="mono">${v.id}</td><td>${yes(v.ipv4)}</td><td>${yes(v.ipv6)}</td><td>${v.enfOff||a.enf4Off?'<span class="muted">off: rogue DHCP protection only</span>':"on: only authorized addresses pass"}</td>${EA?`<td style="text-align:right;white-space:nowrap"><button class="btn sm" data-alv="${v.id}">Edit</button> <button class="btn sm del" data-alvd="${v.id}">✕</button></td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="muted">No VLAN has address locking.</td></tr>`}
+    ${addRow(EA?`<button class="btn sm" data-alv="">+ Add VLAN</button>`:"",5)}</tbody></table></div></section>`;}
+  {const L=c.portChannelList||[],PS=d.pcStatus||{},peer=c.mlag.peerLink||"";
+  const mem=(pc,m)=>{const st=PS[pc.name],ina=st&&st.inactive&&st.inactive[m.name],act=st&&(st.active||[]).includes(m.name);
+    const col=act?"var(--ok)":ina?"var(--danger)":"var(--muted)";
+    return `<span class="chip mono" title="${act?"bundled":ina?esc(ina):"state unknown"}"><span style="color:${col}">●</span> ${esc(m.name.replace("Ethernet","Et"))}</span>`};
+  /* port-channel state: up while at least one member is bundled (show port-channel) */
+  const pst=x=>{if(x.shutdown)return '<span style="color:var(--warn)">● shutdown</span>';const st=PS[x.name];
+    if(!st)return x.members.length?'<span class="muted">● unknown</span>':'<span style="color:var(--danger)">● down</span> <span class="muted" style="font-size:12px">no members</span>';
+    const a=(st.active||[]).length,n=a+Object.keys(st.inactive||{}).length;
+    return a?`<span style="color:var(${a<n?"--warn":"--ok"})">● up</span> <span class="muted" style="font-size:12px">${a}/${n} bundled</span>`:`<span style="color:var(--danger)">● down</span> <span class="muted" style="font-size:12px">0/${n} bundled</span>`};
+  const l2=x=>x.routed?'<span class="muted">routed</span>':x.mode==="trunk"?`trunk <span class="muted">· native ${x.nativeVlan} · allowed ${esc(x.allowed||"all")}</span>`:`access VLAN ${x.accessVlan}`;
+  h+=`<section class="card" id="portchannel"><h2>${ht("Port-channels","portchannel")}</h2><div class="wrap"><table><thead><tr><th>Port-channel</th><th>Status</th><th>Description</th><th>Members</th><th>LACP</th><th>VLANs</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${L.map(x=>{const lacp=[...new Set(x.members.map(m=>m.lacp))].map(v=>v==="on"?"static (on)":v).join(", ")||"–",pl=x.name===peer;
+      return `<tr><td class="mono">${esc(x.name)}${x.mlag!=null?` <span class="muted" style="font-size:11.5px">MLAG ${x.mlag}</span>`:""}${pl?' <span class="muted" style="font-size:11.5px">MLAG peer link</span>':""}</td><td style="white-space:nowrap">${pst(x)}</td><td class="muted">${esc(x.description)}</td>
+        <td>${x.members.map(m=>mem(x,m)).join(" ")||'<span class="muted">no members</span>'}</td><td>${lacp}</td><td>${l2(x)}</td>
+        ${E?`<td style="text-align:right;white-space:nowrap">${pl?'<span class="muted" style="font-size:12px">edit in MLAG</span>':`<button class="btn sm" data-pce="${x.num}">Edit</button> <button class="btn sm del" data-pcd="${x.num}">Delete</button>`}</td>`:""}</tr>`}).join("")||`<tr><td colspan="7" class="muted">No port-channels.</td></tr>`}
+    ${addRow(E?`<button class="btn sm" data-pce="">+ Add port-channel</button>`:"",7)}</tbody></table></div></section>`;}
+  {const m=c.mlag,ms=d.mlagStatus||{},good=v=>/^(active|connected|up|consistent)$/i.test(v||""),st=v=>v?`<span style="color:var(${good(v)?"--ok":"--warn"})">● ${esc(v)}</span>`:'<span class="muted">–</span>';
+  const pcs=m.portChannels.filter(x=>!x.peerLink);
+  h+=`<section class="card"><h2>${ht("MLAG","mlag")} ${E?`<button class="btn sm" data-edit="mlag">${m.configured?"Edit":"Set up MLAG…"}</button>`:""} ${E&&m.configured?`<button class="btn sm del" id="mlagrm">Remove</button>`:""}</h2><div class="wrap"><table>
+    ${m.configured?`${row("State",`${st(ms.state)} ${ms.negStatus?"· peer "+st(ms.negStatus):""}`)}
+    ${row("Peer link",`<span class="mono">${esc(m.peerLink)}</span> ${ms.peerLinkStatus?st(ms.peerLinkStatus):""}`)}
+    ${row("Domain / peer",`<span class="mono">${esc(m.domainId)}</span> · local <span class="mono">${esc(m.localInterface)}</span> · peer <span class="mono">${esc(m.peerAddress)}</span>`)}
+    ${ms.configSanity?row("Config sanity",st(ms.configSanity)):""}`:row("State",'<span class="muted">● not configured</span>')}
+    ${row("Virtual router MAC",`${E?`<button class="btn sm" data-edit="varp" style="float:right">Edit</button>`:""}${c.varpMac?`<span class="mono">${esc(c.varpMac)}</span>`:'<span class="muted">not set</span>'}`)}</table></div>
+    ${m.configured?`<h3 class="subh">MLAG port-channels</h3><div class="wrap subt"><table><thead><tr><th>Port-channel</th><th>Description</th><th>MLAG id</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${pcs.map(x=>`<tr><td class="mono">${esc(x.name)}</td><td class="muted">${esc(x.description)}</td><td>${x.mlag!=null?x.mlag:'<span class="muted">– (this switch only)</span>'}</td>${E?`<td style="text-align:right"><button class="btn sm" data-mpc="${esc(x.name)}">Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="4" class="muted">No port-channels besides the peer link. Create them on the Interface Config page, then give them an MLAG id here.</td></tr>`}
+    </tbody></table></div>`:""}</section>`;}
+  {const L=d.aclList||[];
+  h+=`<section class="card" id="acls"><h2>${ht("IP access lists","acls")}</h2><div class="wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Rules</th><th>Used by</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${L.map(a=>`<tr><td class="mono">${esc(a.name)}</td><td>${a.standard?"standard":"extended"}</td><td class="mono" style="font-size:12px">${a.rules.slice(0,4).map(r=>esc(r.seq+" "+r.text)).join("<br>")}${a.rules.length>4?`<br><span class="muted">… ${a.rules.length-4} more</span>`:""}${a.rules.length?"":'<span class="muted">none</span>'}</td><td class="muted">${a.usedBy.map(esc).join("<br>")||"–"}</td>${E?`<td style="text-align:right;white-space:nowrap">${/^(EOSVIEW|PORTGUI)-CAPTURE$/.test(a.name)?'<span class="muted">packet capture</span>':`<button class="btn sm" data-acl="${esc(a.name)}">Edit</button> <button class="btn sm del" data-acld="${esc(a.name)}">✕</button>`}</td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="muted">No IP access lists.</td></tr>`}
+    ${addRow(E?`<button class="btn sm" data-acl="">+ Add access list</button>`:"",5)}</tbody></table></div></section>`;}
+  h+=`<section class="card" id="monitor"><h2>${ht("Port mirroring (monitor sessions)","monitor")} <a class="btn sm" href="/capture" target="_blank" rel="noopener">Packet capture on the switch…</a></h2><div class="wrap"><table><thead><tr><th>Session</th><th>Sources</th><th>Destination</th><th>Filter (ACL)</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${(c.monitor||[]).map(m=>`<tr><td class="mono">${esc(m.name)}</td><td class="mono">${m.sources.map(esc).join(", ")} <span class="muted">(${esc(m.direction)})</span></td><td class="mono">${m.dest.map(esc).join(", ")||'<span class="muted">none</span>'}</td><td class="mono">${esc(m.acl)||'<span class="muted">–</span>'}</td>${E?`<td style="text-align:right;white-space:nowrap">${/^(EOSVIEW|PORTGUI)-CAPTURE$/.test(m.name)?'<span class="muted">packet capture</span>':`<button class="btn sm" data-mon="${esc(m.name)}">Edit</button> <button class="btn sm del" data-mond="${esc(m.name)}">✕</button>`}</td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="muted">No monitor sessions.</td></tr>`}
+    ${addRow(E?`<button class="btn sm" data-mon="">+ Add monitor session</button>`:"",5)}</tbody></table>
+    ${(()=>{const rc=c.recirc||{channels:[],ready:false},need=/720XP/i.test(d.model||""),ch=rc.channels.find(x=>x.cpuMirror&&x.members.length);
+      if(ch)return `<div class="body" style="font-size:12.5px"><b>Mirror to CPU (packet capture of ports):</b> <span style="color:var(--ok)">ready</span>, <span class="mono">${esc(ch.name)}</span> with the cpu-mirror feature on <span class="mono">${ch.members.map(esc).join(", ")}</span> (that port carries no traffic). ${E?`<button class="btn sm del" id="rcrm" title="Remove the recirculation channel: the port is free again, port capture stops working">Remove</button>`:""}</div>`;
+      if(!need)return "";
+      return `<div class="body"><div class="note warn" style="font-size:12.5px"><b>Mirror to CPU needs a recirculation channel on this switch.</b> Packet capture of ports (Capture page, "Traffic of ports") copies the traffic to the switch CPU. On the 720XP this works only through a recirculation channel with the <span class="mono">cpu-mirror</span> feature, and that channel takes <b>one front-panel port</b>: the port is looped back inside the switch and can no longer connect a device. Choose a port with nothing connected.
+        <pre class="mono" style="margin:8px 0;white-space:pre-wrap">interface Recirc-Channel1
+   switchport recirculation features cpu-mirror
+interface EthernetN
+   traffic-loopback source system device mac
+   channel-group recirculation 1</pre>
+        ${E?`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Free port <select id="rcport" class="mono" style="min-width:260px"></select>
+          <label class="chk" style="display:flex;gap:6px;align-items:center;flex-direction:row"><input type="checkbox" id="rcdown" checked> Only ports that are down</label>
+          <button class="btn sm" id="rcset">Set up…</button></div>`:""}</div></div>`})()}
+    </div></section>`;
+  {const n=c.snmp;h+=`<section class="card"><h2>${ht("SNMP","snmp")} ${ed("snmp")}</h2><div class="wrap"><table>
+    ${row("Contact / location",n.contact||n.location?`${esc(n.contact||"–")}<br><span class="muted">${esc(n.location||"")}</span>`:'<span class="muted">not set</span>')}
+    ${row("Communities (v2c)",n.communities.length?n.communities.map(x=>`<span class="mono">••••••</span> <span class="muted">(${x.access==="rw"?"read-write":"read-only"}${x.acl?", ACL "+esc(x.acl):""})</span>`).join("<br>"):'<span class="muted">none: SNMP polling is off</span>')}
+    ${row("Agent runs in VRF",n.vrfs.length?n.vrfs.map(esc).join(", "):'<span class="muted">default only</span>')}
+    ${row("Trap receivers",n.hosts.length?n.hosts.map(x=>`<span class="mono">${esc(x.host)}</span> <span class="muted">(VRF ${esc(x.vrf)}, v${esc(x.version)}${x.user?", user "+esc(x.user):""})</span>`).join("<br>"):'<span class="muted">none</span>')}
+    ${row("Send traps",n.traps?"on":'<span class="muted">off</span>')}</table></div>
+    <h3 class="subh">SNMPv3 groups</h3><div class="wrap subt"><table><thead><tr><th>Group</th><th>Security</th><th>Access</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${n.groups.filter(g=>g.version==="v3").map(g=>`<tr><td class="mono">${esc(g.name)}</td><td>${esc(g.level||"–")}</td><td>${g.write?"read-write":g.read?"read-only":'<span class="muted">no view</span>'}${g.read&&g.read!=="all"?` <span class="muted">(view ${esc(g.read)})</span>`:""}</td>${E?`<td style="text-align:right"><button class="btn sm" data-v3g="${esc(g.name)}">Edit</button> <button class="btn sm del" data-v3gd="${esc(g.name)}">✕</button></td>`:""}</tr>`).join("")||`<tr><td colspan="4" class="muted">No SNMPv3 groups</td></tr>`}
+    ${addRow(E?`<button class="btn sm" data-v3g="">+ Add SNMPv3 group</button>`:"",4)}</tbody></table></div>
+    <h3 class="subh">SNMPv3 users</h3><div class="wrap subt"><table><thead><tr><th>User</th><th>Group</th><th>Authentication</th><th>Privacy</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${n.users.filter(u=>u.version==="3").map(u=>`<tr><td class="mono">${esc(u.name)}</td><td class="mono">${esc(u.group)}</td><td>${esc(u.auth||"–")}</td><td>${esc(u.priv||"–")}</td>${E?`<td style="text-align:right"><button class="btn sm" data-v3u="${esc(u.name)}">Edit</button> <button class="btn sm del" data-v3ud="${esc(u.name)}">✕</button></td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="muted">No SNMPv3 users</td></tr>`}
+    ${addRow(E?`<button class="btn sm" data-v3u="">+ Add SNMPv3 user</button>`:"",5)}</tbody></table></div></section>`;}
+  h+=`<section class="card"><h2>${ht("Login banner","banner")} ${ed("banner")}</h2><div class="body">${c.banner?`<pre class="mono" style="margin:0;white-space:pre-wrap;font-size:12.5px">${esc(c.banner)}</pre>`:'<span class="muted">No login banner</span>'}</div></section>`;
+  h+=`<section class="card"><h2>${ht("Spanning tree","stp")} ${ed("stp")}</h2><div class="wrap"><table>
+    ${row("Mode",esc(c.stp.mode))}${row("Bridge priority",c.stp.priority!=null?c.stp.priority:'<span class="muted">32768 (default)</span>')}
+    ${row("BPDU guard on edge ports",c.stp.bpduguard?"on":"off")}</table></div></section>`;
+  h+=`<section class="card"><h2>${ht("MTU","mtu")} ${ed("mtu")}</h2><div class="wrap"><table>
+    ${row("Default L3 MTU",(c.mtu||{}).l3?`<span class="mono">${c.mtu.l3}</span> <span class="muted mono" style="font-size:12px">interface defaults / mtu</span>`:'<span class="muted">1500 (EOS default)</span>')}
+    ${row("L2 MTU",'<span class="muted">per port: Interface Config page, port settings, Advanced config</span>')}</table></div></section>`;
+  if((d.privilege||0)>=15)h+=`<section class="card"><h2>${ht("Support bundle for Arista TAC","support")} <button class="btn sm" id="sbnew">+ Create bundle</button></h2><div class="body" id="sb"><span class="muted">Loading…</span></div></section>`;
+  const want=sbWant();
+  $("#main").innerHTML=h;$("#main").classList.add("sb");
+  /* card order: identity and access, management services, layer 2, layer 3, security, tools */
+  {const ORDER=["hostname","banner","users","dns","ntp","syslog","snmp","vlans","stp","mtu","portchannel","mlag","routing","l3if","dot1x","radius","addrlock","acls","monitor","support"],
+    rank=sc=>{const i=ORDER.indexOf(foldKey(sc));return i<0?ORDER.length:i},m=$("#main");
+    [...m.querySelectorAll(":scope>section.card")].map((sc,i)=>[rank(sc),i,sc]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(x=>m.appendChild(x[2]))}
+  if(!E){const why=p?"Editing is locked until the waiting change is confirmed or rolled back (see the top of the page)":"Read-only: user "+(d.me||"")+" has privilege "+(d.privilege||0)+", editing needs privilege 15";
+    document.querySelectorAll("#main>section.card>h2").forEach(x=>x.insertAdjacentHTML("beforeend",`<span class="lockc" title="${esc(why)}">${p?"Locked: change waiting for confirmation":"Read-only (privilege "+(d.privilege||0)+")"}</span>`))}
+  sbInit(want);
+  if((d.privilege||0)>=15){$("#sbnew").onclick=sbCreate;sbLoad()}
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>FORMS[b.dataset.edit]());
+  document.querySelectorAll("[data-user]").forEach(b=>b.onclick=()=>userForm(b.dataset.user));
+  document.querySelectorAll("[data-udel]").forEach(b=>b.onclick=()=>{if(confirm("Delete user "+b.dataset.udel+"?"))review("user",{name:b.dataset.udel,delete:true},"Delete user "+b.dataset.udel)});
+  document.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>FORMS.routing(b.dataset.rt));
+  const vfa=$("#vrfadd");if(vfa)vfa.onclick=()=>FORMS.vrfadd();
+  document.querySelectorAll("[data-l3]").forEach(b=>b.onclick=()=>FORMS.l3edit(b.dataset.l3));
+  document.querySelectorAll("[data-l3del]").forEach(b=>b.onclick=()=>review("l3if",{action:"delete",name:b.dataset.l3del},"Delete interface "+b.dataset.l3del));
+  const l3a=$("#l3add");if(l3a)l3a.onclick=()=>FORMS.l3add();
+  document.querySelectorAll("[data-vrfdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete VRF "+b.dataset.vrfdel+"?"))review("vrf",{name:b.dataset.vrfdel,delete:true},"Delete VRF "+b.dataset.vrfdel)});
+  document.querySelectorAll("[data-alv]").forEach(b=>b.onclick=()=>FORMS.addrlockvlan(b.dataset.alv));
+  document.querySelectorAll("[data-alvd]").forEach(b=>b.onclick=()=>{if(confirm("Remove address locking from VLAN "+b.dataset.alvd+"?"))review("addrlockvlan",{vlan:+b.dataset.alvd,delete:true},"Address locking: VLAN "+b.dataset.alvd)});
+  document.querySelectorAll("[data-acl]").forEach(b=>b.onclick=()=>FORMS.acl(b.dataset.acl));
+  document.querySelectorAll("[data-acld]").forEach(b=>b.onclick=()=>{if(confirm("Remove access list "+b.dataset.acld+"?"))review("acl",{name:b.dataset.acld,delete:true},"Remove access list")});
+  /* /system#routing-default (link from the MSS page): open IP routing and its form for the default VRF */
+  if(location.hash==="#routing-default"){const sc=document.querySelector('#main [data-hk="routing"]'),c=sc&&sc.closest("section.card");
+    if(c){sbShow("routing")}history.replaceState(null,"",location.pathname);
+    if(E&&D.data.config.vrfs&&D.data.config.vrfs["default"])FORMS.routing("default")}
+  {const hk=location.hash.slice(1);if(hk&&!/^(monitor|pc-new=)/.test(hk)){const el=document.getElementById(hk)||document.querySelector(`#main [data-hk="${hk.replace(/[^a-z0-9]/gi,"")}"]`),sc=el&&el.closest("section.card");
+    history.replaceState(null,"",location.pathname)}}
+  document.querySelectorAll("[data-mpc]").forEach(b=>b.onclick=()=>FORMS.mlagpc(b.dataset.mpc));
+  document.querySelectorAll("[data-pce]").forEach(b=>b.onclick=()=>FORMS.portchannel(b.dataset.pce?+b.dataset.pce:null));
+  document.querySelectorAll("[data-pcd]").forEach(b=>b.onclick=()=>{const n=+b.dataset.pcd,x=(D.data.config.portChannelList||[]).find(p=>p.num===n);
+    review("portchannel",{action:"delete",num:n},"Delete Port-Channel"+n+(x&&x.members.length?" (members become normal ports with their own settings)":""))});
+  /* from the Interface Config page: /system#pc-new=Ethernet1,Ethernet2 */
+  {const m=/^#pc-new=(.*)$/.exec(location.hash);if(m){history.replaceState(null,"",location.pathname);const sc=$("#portchannel");
+    if(E)FORMS.portchannel(null,decodeURIComponent(m[1]).split(",").filter(Boolean))}}
+  const mr=$("#mlagrm");if(mr)mr.onclick=()=>{if(confirm("Remove the MLAG configuration (mlag configuration block)? The peer VLAN, SVI and port-channel stay."))review("mlag",{remove:true},"Remove MLAG")};
+  document.querySelectorAll("[data-v3g]").forEach(b=>b.onclick=()=>FORMS.v3group(b.dataset.v3g));
+  document.querySelectorAll("[data-v3u]").forEach(b=>b.onclick=()=>FORMS.v3user(b.dataset.v3u));
+  document.querySelectorAll("[data-v3gd]").forEach(b=>b.onclick=()=>{if(confirm("Delete SNMPv3 group "+b.dataset.v3gd+"?"))review("snmpv3",{group:{name:b.dataset.v3gd,delete:true}},"Delete SNMPv3 group")});
+  document.querySelectorAll("[data-v3ud]").forEach(b=>b.onclick=()=>{if(confirm("Delete SNMPv3 user "+b.dataset.v3ud+"?"))review("snmpv3",{user:{name:b.dataset.v3ud,delete:true}},"Delete SNMPv3 user")});
+  document.querySelectorAll("[data-rg]").forEach(b=>b.onclick=()=>FORMS.rgroup(b.dataset.rg));
+  document.querySelectorAll("[data-mon]").forEach(b=>b.onclick=()=>FORMS.monitor(b.dataset.mon));
+  if(location.hash==="#monitor"||location.hash==="#monitor-add"){const sc=$("#monitor");
+    if(location.hash==="#monitor-add"&&E)FORMS.monitor("");history.replaceState(null,"",location.pathname)}
+  const rcp=$("#rcport");if(rcp){const used=new Set((c.l3||[]).filter(x=>x.kind==="routed").map(x=>x.name)),
+      ST={connected:"up",notconnect:"down",disabled:"shutdown",errdisabled:"err-disabled"};
+    const fill=()=>{const only=$("#rcdown").checked,L=(d.portList||[]).filter(p=>!p.lag&&!used.has(p.name)&&(!only||p.status!=="connected"));
+      rcp.innerHTML=L.length?L.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${esc(ST[p.status]||p.status)}${p.desc?" · "+esc(p.desc):""}</option>`).join(""):`<option value="">No free port${only?" that is down":""}</option>`;
+      $("#rcset").disabled=!L.length};
+    $("#rcdown").onchange=fill;fill()}
+  const rcs=$("#rcset");if(rcs)rcs.onclick=()=>{const v=$("#rcport").value;if(!v)return;
+    const pe=(d.portList||[]).find(p=>p.name===v);if(pe&&pe.status==="connected"&&!confirm(v+" is UP: a device is connected to it and will be cut off. Use it anyway?"))return;
+    if(!confirm(v+" will be looped back inside the switch and can no longer connect a device. Continue?"))return;review("recirc",{port:v},"Recirculation channel for mirror to CPU on "+v)};
+  const rcr=$("#rcrm");if(rcr)rcr.onclick=()=>{if(confirm("Remove the recirculation channel? Packet capture of ports stops working on this switch."))review("recirc",{action:"remove"},"Remove the recirculation channel")};
+  document.querySelectorAll("[data-mond]").forEach(b=>b.onclick=()=>{if(confirm("Remove monitor session "+b.dataset.mond+"?"))review("monitor",{name:b.dataset.mond,delete:true},"Remove monitor session")});
+  document.querySelectorAll("[data-rgd]").forEach(b=>b.onclick=()=>{if(confirm("Delete RADIUS server group "+b.dataset.rgd+"?"))review("radiusgroup",{name:b.dataset.rgd,delete:true},"Delete RADIUS group")});
+  const d1=$("#d1st");if(d1)d1.onclick=()=>dot1xStatus("all");
+  const als=$("#alst");if(als)als.onclick=()=>addrlockStatus("summary");
+  const va=$("#vadd");if(va)va.onclick=()=>vlanForm();
+  document.querySelectorAll("[data-vren]").forEach(b=>b.onclick=()=>vlanForm(+b.dataset.vren));
+  document.querySelectorAll("[data-vdel]").forEach(b=>b.onclick=()=>{const v=d.vlans.find(x=>x.id===+b.dataset.vdel);
+    if(confirm(`Delete VLAN ${v.id}${v.ports?` - it is used by ${v.ports} port(s), which will stop forwarding it`:""}?`))vlanDo({action:"delete",id:v.id})});
+  const pc=$("#pconf");if(pc)pc.onclick=async()=>{try{await post("/api/system/confirm",{})}catch(e){alert(e.message)}load()};
+  const sv=$("#ssave");if(sv)sv.onclick=async()=>{sv.disabled=true;try{await post("/api/save",{})}catch(e){alert(e.message)}load()};
+}
+/* 802.1X status: show dot1x ... output from the switch, read-only */
+const D1S=[["all","Ports (show dot1x all)"],["hosts","Hosts"],["details","Details"],["statistics","Statistics"]];
+async function dot1xStatus(what,mac){
+  modal(`<h3>802.1X status</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${D1S.map(([k,t])=>`<button class="btn sm ${k===what?"primary":""}" data-d1="${k}">${t}</button>`).join("")}
+    <span style="flex:1"></span><input id="d1mac" class="mono" style="width:170px" placeholder="host MAC" value="${esc(mac||"")}"><button class="btn sm" data-d1="mac">Host detail</button></div>
+    <pre class="mono" id="d1out" style="max-height:60vh;overflow:auto;font-size:12px;margin:0;white-space:pre">Loading…</pre><div class="mbtns"><button class="btn" data-close>Close</button></div>`);
+  document.querySelectorAll("[data-d1]").forEach(b=>b.onclick=()=>dot1xStatus(b.dataset.d1,val("#d1mac")));
+  try{const r=await fetch("/api/dot1x/status?what="+encodeURIComponent(what)+(what==="mac"?"&mac="+encodeURIComponent(mac||""):""),{credentials:"same-origin"});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||("HTTP "+r.status));$("#d1out").textContent=j.output||"(no output)"}
+  catch(e){$("#d1out").textContent=e.message}}
+const ALS=[["summary","Summary (show address locking)"],["table","Locked addresses"],["counters","Counters"],["detail","Counters detail (EOS 4.35+)"]];
+async function addrlockStatus(what){
+  modal(`<h3>Address locking status</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${ALS.map(([k,t])=>`<button class="btn sm ${k===what?"primary":""}" data-als="${k}">${t}</button>`).join("")}</div>
+    <pre class="mono" id="alout" style="max-height:60vh;overflow:auto;font-size:12px;margin:0;white-space:pre">Loading…</pre><div class="mbtns"><button class="btn" data-close>Close</button></div>`);
+  document.querySelectorAll("[data-als]").forEach(b=>b.onclick=()=>addrlockStatus(b.dataset.als));
+  try{const r=await fetch("/api/addrlock/status?what="+encodeURIComponent(what),{credentials:"same-origin"});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||("HTTP "+r.status));$("#alout").textContent=j.output||"(no output)"}
+  catch(e){$("#alout").textContent=e.message}}
+/* VLANs: same endpoint as the ports page, applied at once */
+function vlanForm(id){const v=id&&D.data.vlans.find(x=>x.id===id);
+  modal(`<h3>${v?"Rename VLAN "+v.id:"Add VLAN"}</h3>
+   ${v?"":`<label>VLAN ID (1-4094)<input id="vid" class="mono" inputmode="numeric" placeholder="10"></label>`}
+   <label>Name <span class="muted">(optional: letters, digits, _ . : / -)</span><input id="vnm" class="mono" maxlength="32" value="${v?esc(v.name):""}" placeholder="USERS"></label>
+   <div class="muted" style="font-size:12.5px">Applied at once; needs Save config to survive a reload.</div>
+   <div class="err" id="ferr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="vok">${v?"Rename":"Add"}</button></div>`);
+  $("#vok").onclick=()=>vlanDo(v?{action:"rename",id:v.id,name:val("#vnm")}:{action:"create",id:val("#vid"),name:val("#vnm")})}
+async function vlanDo(body){
+  try{await post("/api/vlans",body);closeModal();load()}
+  catch(e){const f=$("#ferr");if(f)f.textContent=e.message;else alert(e.message)}}
+/* support bundle (TAC) */
+let SB=null,sbTimer=null;
+const mb=n=>(n/1048576).toFixed(n<10485760?1:0)+" MB";
+const ago=t=>{const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+" s":s<5400?Math.round(s/60)+" min":Math.round(s/3600)+" h"};
+async function sbLoad(){
+  try{const r=await fetch("/api/support",{credentials:"same-origin"});SB=await r.json();if(!r.ok)throw new Error(SB.error||("HTTP "+r.status))}
+  catch(e){const b=$("#sb");if(b)b.innerHTML=`<div class="note err">${esc(e.message)}</div>`;return}
+  sbRender();clearTimeout(sbTimer);if(SB.job&&SB.job.running)sbTimer=setTimeout(sbLoad,3000)}
+function sbRender(){
+  const b=$("#sb");if(!b)return;const j=SB.job;let h="";
+  if(j&&j.running&&j.cancel)h+=`<div class="note pend"><b>Cancelled by ${esc(j.cancel)}.</b> The switch is finishing the bundle it started ${ago(j.started)} ago (EOSView does not kill EOS processes); EOSView deletes it from flash as soon as it is done, nothing is kept.</div>`;
+  else if(j&&j.running)h+=`<div class="note pend" style="display:flex;gap:10px;align-items:center"><span style="flex:1"><b>${j.kind==="upload"?"Uploading "+esc(j.file)+" to "+esc(j.dest):"Creating the support bundle"+(j.case?" for case "+esc(j.case):"")}…</b> started ${ago(j.started)} ago by ${esc(j.user)}. ${j.kind==="upload"?"":"This usually takes 2-5 minutes; you can leave this page and come back."}</span>${j.kind==="create"?'<button class="btn sm" id="sbcancel">Cancel</button>':""}</div>`;
+  else if(j&&j.cancelled&&j.finished&&Date.now()/1000-j.finished<3600)h+=`<div class="note">Support bundle cancelled by ${esc(j.cancel)}: the switch finished it and EOSView deleted it from flash.</div>`;
+  else if(j&&j.error)h+=`<div class="note err"><b>${j.kind==="upload"?"Upload failed":"Creating the bundle failed"}:</b> <span class="mono">${esc(j.error)}</span></div>`;
+  else if(j&&j.finished&&Date.now()/1000-j.finished<3600)h+=`<div class="note ok">${j.kind==="upload"?"Uploaded <b>"+esc(j.file)+"</b> to "+esc(j.dest)+".":"Support bundle <b>"+esc(j.file)+"</b> is ready: download it or upload it to TAC."}</div>`;
+  const busy=j&&j.running;$("#sbnew").disabled=!!busy;
+  if(!SB.files.length)h+=`<div class="muted">No support bundles on flash.</div>`;
+  else h+=`<div class="wrap"><table><thead><tr><th>File</th><th>Size</th><th>Created</th><th></th></tr></thead><tbody>${SB.files.map(f=>`<tr><td class="mono">${esc(f.name)}</td><td>${mb(f.size)}</td><td>${ago(f.mtime)} ago</td><td style="white-space:nowrap;text-align:right">
+    <a class="btn sm" href="/api/support/download?name=${encodeURIComponent(f.name)}" download>Download</a>
+    <button class="btn sm" data-sbup="${esc(f.name)}" ${busy?"disabled":""}>Upload to TAC…</button>
+    <button class="btn sm del" data-sbdel="${esc(f.name)}" ${busy?"disabled":""} title="Delete from flash">✕</button></td></tr>`).join("")}</tbody></table></div>`;
+  if(SB.free!=null)h+=`<div class="muted" style="font-size:12px;margin-top:6px">Free on flash: ${mb(SB.free)}</div>`;
+  b.innerHTML=h;
+  b.querySelectorAll("[data-sbdel]").forEach(x=>x.onclick=async()=>{if(!confirm("Delete "+x.dataset.sbdel+" from flash?"))return;try{await post("/api/support/delete",{name:x.dataset.sbdel})}catch(e){alert(e.message)}sbLoad()});
+  b.querySelectorAll("[data-sbup]").forEach(x=>x.onclick=()=>sbUpload(x.dataset.sbup));
+  const cx=$("#sbcancel");if(cx)cx.onclick=async()=>{if(!confirm("Cancel this support bundle?\n\nThe switch finishes the bundle it is writing (EOSView does not kill EOS processes), then EOSView deletes it from flash right away."))return;
+    try{await post("/api/support/cancel",{})}catch(e){alert(e.message)}sbLoad()}}
+function sbCreate(){
+  const low=SB&&SB.free!=null&&SB.free<SB.minFree;
+  modal(`<h3>Create a support bundle</h3>
+   <label>TAC case number <span class="muted">(optional, up to 7 digits)</span><input id="sbc" class="mono" inputmode="numeric" maxlength="7" placeholder="1234567"></label>
+   <div class="muted" style="font-size:12.5px">Runs <span class="mono">send support-bundle flash: case-number N</span>. It takes a few minutes and some CPU; traffic is not affected. The older bundle EOSView made is deleted when the new one is ready.</div>
+   ${low?`<div class="note err">Not enough free flash (${mb(SB.free)} free, ${mb(SB.minFree)} needed). Delete old files first.</div>`:""}
+   <div class="err" id="ferr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="sbgo" ${low?"disabled":""}>Create</button></div>`);
+  $("#sbgo").onclick=async()=>{const c=val("#sbc");if(c&&!/^\d{1,7}$/.test(c)){$("#ferr").textContent="The case number is 1 to 7 digits (EOS accepts 0-9999999).";return}
+    $("#sbgo").disabled=true;try{await post("/api/support/start",{case:c});closeModal();sbLoad()}catch(e){$("#ferr").textContent=e.message;$("#sbgo").disabled=false}}}
+function sbUpload(name){
+  const m=(name.match(/-(\d{5,12})-/)||[])[1]||"";
+  modal(`<h3>Upload to TAC</h3><div class="mono" style="font-size:12.5px">${esc(name)}</div>
+   <label>Destination URL<input id="sbu" class="mono" placeholder="ftp://user:password@server/path/"></label>
+   <div class="muted" style="font-size:12.5px">Use the upload server or link TAC gave you for ${m?"case "+esc(m):"the case"} (ftp://, scp://, sftp:// or https://). The switch copies the file itself (<span class="mono">copy flash:… URL</span>), so it must reach that server; the password is not stored or logged. If the switch has no internet access, use <b>Download</b> and attach the file to the case on the Arista support portal instead.</div>
+   <label>VRF the server is reached through${vrfSel("sbv",D.data.mgmtVrf||"default")}</label>
+   <div class="err" id="ferr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="sbgo">Upload</button></div>`);
+  $("#sbgo").onclick=async()=>{const u=val("#sbu");if(!/^(https?|ftp|scp|sftp|tftp):\/\/\S+$/i.test(u)){$("#ferr").textContent="Enter a URL that starts with ftp://, scp://, sftp:// or https://";return}
+    $("#sbgo").disabled=true;try{await post("/api/support/upload",{name,url:u,vrf:$("#sbv").value});closeModal();sbLoad()}catch(e){$("#ferr").textContent=e.message;$("#sbgo").disabled=false}}}
+const HELPTEXT=k=>HELP[k];
+/* Help mode (same as the ports page): with "Help: on", hovering a card title shows its explanation */
+/* Settings menu: the cards are grouped on the left, with a short state next to each name;
+   only the chosen card is shown on the right. /system#<card> opens a card directly. */
+const SB_GROUPS=[["General",["hostname","banner","users","dns","ntp"]],["Monitoring and logs",["syslog","snmp","monitor","support"]],
+  ["Switching",["vlans","stp","mtu","portchannel","mlag"]],["Routing",["routing","l3if"]],["Security",["dot1x","radius","addrlock","acls"]]];
+const SB_NAME={hostname:"Host name",banner:"Login banner",users:"Users",dns:"DNS",ntp:"NTP and time zone",syslog:"Syslog servers",snmp:"SNMP",
+  monitor:"Port mirroring",support:"Support bundle",vlans:"VLANs",stp:"Spanning tree",mtu:"MTU",portchannel:"Port-channels",mlag:"MLAG",
+  routing:"IP routing",l3if:"Layer-3 interfaces",dot1x:"802.1X",radius:"RADIUS servers",addrlock:"Address locking",acls:"IP access lists"};
+const SB_KEYS={ntp:"time clock zone",syslog:"log logging",snmp:"trap community v3",monitor:"mirror span capture session",support:"tac bundle",
+  stp:"stp mstp rstp bpdu",portchannel:"lag lacp po bond",mlag:"peer link",routing:"vrf gateway route ip",l3if:"svi interface vlan loopback routed vrf ip address",dot1x:"nac mab authentication",
+  radius:"aaa coa server",addrlock:"ip locking dhcp",acls:"acl access list filter",users:"user password privilege",banner:"motd"};
+let SB_SEL="";try{SB_SEL=sessionStorage.getItem("eosview-gc-card")||""}catch(e){}
+function foldKey(sc){const k=sc.querySelector("h2 [data-hk]");return k?k.dataset.hk:(sc.id||"")}
+/* the card a link points to (read before the hash handlers clear it) */
+function sbWant(){const h=location.hash.slice(1);if(!h)return"";if(h==="routing-default")return"routing";if(/^pc-new=/.test(h))return"portchannel";
+  if(/^monitor/.test(h))return"monitor";return h.replace(/[^a-z0-9]/gi,"")}
+function sbState(d){const c=d.config,r={},n=(k,t,st)=>r[k]=[t,st||"ok"],pl=(x,w)=>x+" "+w+(x===1?"":"s");
+  const T=(k,f)=>{try{f()}catch(e){}};
+  T("hostname",()=>n("hostname",c.hostname||"–"));
+  T("banner",()=>n("banner",c.banner?"Set":"None",c.banner?"ok":"off"));
+  T("users",()=>n("users",pl(c.users.length,"user")));
+  T("dns",()=>n("dns",c.dns.servers.length?pl(c.dns.servers.length,"server"):"None",c.dns.servers.length?"ok":"off"));
+  T("ntp",()=>{const L=(d.ntpStatus||{}).line||"";if(!c.ntp.servers.length)return n("ntp","No server","warn");
+    if(!L)return n("ntp",pl(c.ntp.servers.length,"server"));const ok=/^synchroni[sz]ed/i.test(L);n("ntp",ok?"Synced":"Not synced",ok?"ok":"warn")});
+  T("syslog",()=>n("syslog",c.syslog.length?pl(c.syslog.length,"server"):"None",c.syslog.length?"ok":"off"));
+  T("snmp",()=>{const x=c.snmp,v2=x.communities.length,v3=x.users.filter(u=>u.version==="3").length;n("snmp",v2&&v3?"v2c + v3":v2?"v2c":v3?"v3":"Off",v2||v3?"ok":"off")});
+  T("monitor",()=>{const m=c.monitor||[];n("monitor",m.length?pl(m.length,"session"):"None",m.length?"ok":"off")});
+  T("support",()=>n("support","TAC","off"));
+  T("vlans",()=>n("vlans",pl((d.vlans||[]).length,"VLAN")));
+  T("stp",()=>n("stp",String(c.stp.mode||"").toUpperCase()||"–"));
+  T("mtu",()=>n("mtu",(c.mtu||{}).l3?String(c.mtu.l3):"Default"));
+  T("portchannel",()=>{const L=(c.portChannelList||[]),PS=d.pcStatus||{};if(!L.length)return n("portchannel","None","off");
+    const down=L.filter(x=>!x.shutdown&&PS[x.name]&&!(PS[x.name].active||[]).length).length;n("portchannel",L.length+(down?" · "+down+" down":""),down?"warn":"ok")});
+  T("mlag",()=>{const m=c.mlag,s=(d.mlagStatus||{}).state||"";if(!m.configured)return n("mlag","Not set up","off");
+    const ok=/^active$/i.test(s);n("mlag",s?s[0].toUpperCase()+s.slice(1):"Set up",s&&!ok?"warn":"ok")});
+  T("routing",()=>n("routing",pl(c.vrfList.length,"VRF")));
+  T("l3if",()=>{const x=(c.l3||[]).filter(i=>i.kind!=="mgmt").length;n("l3if",x?pl(x,"interface"):"None",x?"ok":"off")});
+  T("dot1x",()=>n("dot1x",c.dot1x.enabled?"On":"Off",c.dot1x.enabled?"ok":"off"));
+  T("radius",()=>{const x=c.dot1x.radius.length;n("radius",x?pl(x,"server"):"None",x?"ok":"off")});
+  T("addrlock",()=>{const a=d.addrLock||{};n("addrlock",a.configured&&!a.disabled?"On":"Off",a.configured&&!a.disabled?"ok":"off")});
+  T("acls",()=>{const x=(d.aclList||[]).length;n("acls",x?pl(x,"list"):"None",x?"ok":"off")});
+  return r}
+function sbShow(k,scroll){const cards=[...document.querySelectorAll("#main>section.card")];if(!cards.some(sc=>foldKey(sc)===k))k=cards[0]?foldKey(cards[0]):"";
+  SB_SEL=k;try{sessionStorage.setItem("eosview-gc-card",k)}catch(e){}
+  cards.forEach(sc=>sc.classList.toggle("sbh",foldKey(sc)!==k));
+  document.querySelectorAll(".gnav a").forEach(a=>a.classList.toggle("on",a.dataset.k===k));
+  const g=SB_GROUPS.find(x=>x[1].includes(k)),cr=$("#crumb");if(cr)cr.textContent=(g?g[0]+" › ":"")+(SB_NAME[k]||k);
+  const sl=$(".gsel");if(sl)sl.value=k;if(scroll)window.scrollTo({top:0})}
+function sbInit(want){const m=$("#main"),have=new Set([...m.querySelectorAll(":scope>section.card")].map(foldKey)),st=sbState(D.data);
+  const G=SB_GROUPS.map(([g,ks])=>[g,ks.filter(k=>have.has(k))]).filter(x=>x[1].length);
+  const nav=document.createElement("nav");nav.className="gnav";nav.setAttribute("aria-label","Settings");
+  nav.innerHTML=`<input type="search" placeholder="Search settings (ntp, radius, lag…)" aria-label="Search settings">`+G.map(([g,ks])=>`<div class="g">${esc(g)}</div>`+ks.map(k=>{const v=st[k]||["","ok"];
+    return `<a href="#${k}" data-k="${k}" data-q="${esc((SB_NAME[k]+" "+k+" "+(SB_KEYS[k]||"")).toLowerCase())}"><span class="dt ${v[1]}"></span>${esc(SB_NAME[k])}<span class="s" title="${esc(v[0])}">${esc(v[0])}</span></a>`}).join("")).join("")+`<div class="none muted" hidden>No setting matches.</div>`;
+  m.prepend(nav);
+  const sel=document.createElement("select");sel.className="gsel";sel.setAttribute("aria-label","Settings");
+  sel.innerHTML=G.map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>`<option value="${k}">${esc(SB_NAME[k])}${st[k]?" · "+esc(st[k][0]):""}</option>`).join("")}</optgroup>`).join("");
+  sel.onchange=()=>sbShow(sel.value,true);
+  const cr=document.createElement("div");cr.className="crumb";cr.id="crumb";
+  const first=m.querySelector(":scope>section.card");if(first){m.insertBefore(sel,first);m.insertBefore(cr,first)}
+  nav.querySelectorAll("a").forEach(a=>a.onclick=e=>{e.preventDefault();sbShow(a.dataset.k,true)});
+  const q=nav.querySelector("input");
+  q.oninput=()=>{const t=q.value.trim().toLowerCase();let any=0;
+    nav.querySelectorAll("a").forEach(a=>{const ok=!t||a.dataset.q.includes(t);a.hidden=!ok;if(ok)any++});
+    nav.querySelectorAll(".g").forEach(g=>{let x=g.nextElementSibling,vis=false;while(x&&x.tagName==="A"){if(!x.hidden)vis=true;x=x.nextElementSibling}g.hidden=!vis});
+    nav.querySelector(".none").hidden=!!any};
+  q.onkeydown=e=>{if(e.key==="Enter"){const a=[...nav.querySelectorAll("a")].find(x=>!x.hidden);if(a)sbShow(a.dataset.k,true)}};
+  sbShow(want&&have.has(want)?want:SB_SEL||"hostname",!!want)}
+window.addEventListener("hashchange",()=>{if(D.data&&location.hash.length>1)load()});
+/* interface picker: chosen interfaces as chips + a drop-down to add one (scales to hundreds of ports) */
+function ifPick(id){return `<div class="ifp" id="${id}"><div class="ifc"></div><select><option value="">+ Add interface…</option></select></div>`}
+function ifPickInit(id,selected){const box=$("#"+id),d=D.data,all=[...(d.portChannels||[]),...(d.ethPorts||[])];let cur=[...selected];
+  const draw=()=>{box.querySelector(".ifc").innerHTML=cur.map(x=>`<span class="chip mono">${esc(x)} <a href="#" data-x="${esc(x)}" title="Remove" style="text-decoration:none;color:var(--danger)">✕</a></span>`).join("")||'<span class="muted" style="font-size:12.5px">none selected</span>';
+    box.querySelector("select").innerHTML='<option value="">+ Add interface…</option>'+all.filter(x=>!cur.includes(x)).map(x=>`<option>${esc(x)}</option>`).join("");
+    box.querySelectorAll("[data-x]").forEach(b=>b.onclick=e=>{e.preventDefault();cur=cur.filter(x=>x!==b.dataset.x);draw()});box.dataset.val=cur.join(",")};
+  box.querySelector("select").onchange=e=>{if(e.target.value){cur.push(e.target.value);draw()}};draw()}
+function eosVer(v){const m=/(\d+)\.(\d+)(?:\.(\d+))?/.exec(v||"");return m?[+m[1],+m[2],+(m[3]||0)]:null}
+function verLt(a,b){for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]<b[i]}return false}
+function vlanRanges(ids){ids=[...new Set(ids)].sort((a,b)=>a-b);const o=[];
+  for(let i=0;i<ids.length;){let j=i;while(j+1<ids.length&&ids[j+1]===ids[j]+1)j++;o.push(i===j?String(ids[i]):ids[i]+"-"+ids[j]);i=j+1}return o.join(", ")}
+function ht(title,k){return `<span class="ht" data-hk="${k}">${title}</span>`}
+function helpOn(){return document.body.classList.contains("helpon")}
+function setHelp(on){document.body.classList.toggle("helpon",on);const b=$("#helpBtn");b.classList.toggle("on",on);b.textContent=on?"Help: on":"Help: off";
+  try{localStorage.setItem("eosview-help",on?"1":"0")}catch(e){}if(!on)$("#tip").classList.add("hidden")}
+$("#helpBtn").onclick=()=>setHelp(!helpOn());
+document.addEventListener("mouseover",e=>{if(!helpOn())return;const q=e.target.closest&&e.target.closest("[data-hk]");if(!q)return;
+  const t=$("#tip");t.innerHTML=HELPTEXT(q.dataset.hk);t.classList.remove("hidden");
+  const r=q.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
+  let x=Math.min(r.left,innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);t.style.left=Math.max(8,x)+"px";t.style.top=y+"px"});
+document.addEventListener("mouseout",e=>{if(e.target.closest&&e.target.closest("[data-hk]"))$("#tip").classList.add("hidden")});
+{let on=true;try{on=localStorage.getItem("eosview-help")!=="0"}catch(e){}setHelp(on)}
+function fmtLeft(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+setInterval(()=>{const e=$("#pleft");if(!e)return;const s=(+e.dataset.until-Date.now())/1000;e.textContent=fmtLeft(s);if(s<=0)load()},1000);
+
+/* list editor for servers: rows of [address, VRF (, prefer)] */
+function listRows(id,items,withPrefer,ph){
+  return `<div id="${id}" class="lrows">${items.map((s,i)=>lrow(id,i,s,withPrefer,ph)).join("")}</div><button class="btn sm" type="button" data-add="${id}">+ Add</button>`}
+function lrow(id,i,s,withPrefer,ph){return `<div class="lrow" style="display:flex;gap:8px;align-items:center"><input class="mono la" style="flex:1" value="${esc(s.ip||s.host||"")}" placeholder="${ph}">${vrfSel("",s.vrf)}${withPrefer?`<label class="chk" style="white-space:nowrap"><input type="checkbox" class="lp" ${s.prefer?"checked":""}> prefer</label>`:""}<button class="btn sm del" type="button" data-rm>✕</button></div>`}
+function wireList(id,withPrefer,ph){const box=$("#"+id);
+  const wire=()=>box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>b.closest(".lrow").remove());wire();
+  document.querySelector(`[data-add="${id}"]`).onclick=()=>{box.insertAdjacentHTML("beforeend",lrow(id,0,{},withPrefer,ph));wire()}}
+function readList(id,key){return [...$("#"+id).querySelectorAll(".lrow")].map(r=>({[key]:r.querySelector(".la").value.trim(),vrf:r.querySelector("select").value,prefer:!!(r.querySelector(".lp")||{}).checked})).filter(x=>x[key])}
+
+function form(title,body,onReview){
+  modal(`<h3>${title}</h3>${body}<div class="err" id="ferr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="fok">Review…</button></div>`);
+  $("#fok").onclick=()=>{try{onReview()}catch(e){$("#ferr").textContent=e.message}}}
+const FORMS={
+ hostname(){const c=D.data.config;form("Host name",`<label>Host name<input id="fh" class="mono" value="${esc(c.hostname)}"></label>`,()=>review("hostname",{hostname:val("#fh")},"Host name "+val("#fh")))},
+ routing(n){const v=D.data.config.vrfs[n];form("VRF "+esc(n)+": IP routing",`<div class="opts" style="border:0;padding:0">
+   <label class="chk"><input type="checkbox" id="fr4" ${v.ipv4?"checked":""}><span><b>IPv4 routing</b><small><span class="mono">ip routing${n==="default"?"":" vrf "+esc(n)}</span>: route between the VLANs (SVIs) of this VRF and to its default gateway</small></span></label>
+   <label class="chk"><input type="checkbox" id="fr6" ${v.ipv6?"checked":""}><span><b>IPv6 routing</b><small><span class="mono">ipv6 unicast-routing${n==="default"?"":" vrf "+esc(n)}</span></small></span></label></div>
+   <label>IPv4 default gateway (optional)<input id="fg4" class="mono" value="${esc(v.gw4||"")}" placeholder="10.1.1.1"></label>
+   <label>IPv6 default gateway (optional)<input id="fg6" class="mono" value="${esc(v.gw6||"")}" placeholder="2001:db8::1"></label>
+   <div class="note warn" style="font-size:12.5px">Some layer-3 features need a matching license on this platform: check <span class="mono">show license</span>. Turning routing off stops routing in this VRF at once: the rollback timer brings it back if you lose access.</div>`,
+   ()=>review("routing",{vrf:n,ipv4:$("#fr4").checked,ipv6:$("#fr6").checked,gw4:val("#fg4"),gw6:val("#fg6")},"VRF "+n+" routing"))},
+ l3add(){const c=D.data.config,vs=c.vrfList,vl=(D.data.vlans||[]).map(v=>v.id),used=new Set((c.l3||[]).map(x=>x.name));
+   form("Add VLAN interface",`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>VLAN<input id="fsv" class="mono" inputmode="numeric" list="fsvl" placeholder="20"></label>
+   <label>VRF<select id="fsvrf">${vs.map(n=>`<option>${esc(n)}</option>`).join("")}</select></label></div>
+   <datalist id="fsvl">${vl.filter(v=>!used.has("Vlan"+v)).map(v=>`<option value="${v}">`).join("")}</datalist>
+   <label>IPv4 address (the VLAN's gateway)<input id="fsip" class="mono" placeholder="10.20.0.1/24"></label>
+   <label>Description (optional)<input id="fsd" maxlength="240" placeholder="Printers"></label>
+   <div id="fswarn"></div>
+   <div class="muted" style="font-size:12.5px">Creates <span class="mono">interface VlanN</span> with <span class="mono">vrf</span>, <span class="mono">ip address</span> and <span class="mono">no shutdown</span>. Hosts in the VLAN use this address as their default gateway; routing to other VLANs needs IP routing on in the VRF.</div>`,
+   ()=>{const v=val("#fsv"),vrf=val("#fsvrf");review("l3if",{action:"add",vlan:v,vrf,ip:val("#fsip"),desc:val("#fsd")},"Add interface Vlan"+v+" (VRF "+vrf+")")});
+   const chk=()=>{const v=+val("#fsv"),vrf=val("#fsvrf"),w=[];if(v&&!vl.includes(v))w.push(`VLAN ${v} does not exist yet: the interface stays down until the VLAN is added (VLANs card).`);
+     if(vrf&&c.vrfs[vrf]&&!c.vrfs[vrf].ipv4)w.push(`IPv4 routing is off in VRF ${esc(vrf)}: the switch will not route this VLAN to others (IP routing card).`);
+     $("#fswarn").innerHTML=w.map(x=>`<div class="note warn" style="font-size:12.5px">${x}</div>`).join("")};
+   $("#fsv").oninput=chk;$("#fsvrf").onchange=chk},
+ l3edit(n){const c=D.data.config,x=(c.l3||[]).find(i=>i.name===n);if(!x)return;const ip=x.ip.find(a=>!a.includes(":")&&!a.includes("secondary"))||"",others=x.ip.filter(a=>a!==ip);
+   form("Interface "+esc(n),`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>VRF<select id="fevrf">${c.vrfList.map(v=>`<option ${v===x.vrf?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+   <label>IPv4 address<input id="feip" class="mono" value="${esc(ip)}" placeholder="10.1.1.1/24"></label></div>
+   <label>Description<input id="fed" maxlength="240" value="${esc(x.desc)}"></label>
+   ${others.length?`<div class="muted" style="font-size:12.5px">Other addresses (kept, sent again when the VRF changes): <span class="mono">${others.map(esc).join(", ")}</span></div>`:""}
+   <div id="fewarn" class="note warn hidden" style="font-size:12.5px">Moving to another VRF: EOS removes the addresses and puts them back in the same change. Devices that reach the switch through this interface in the old VRF lose that path. If you reach EOSView through it, the rollback timer brings it back unless you confirm.</div>`,
+   ()=>review("l3if",{action:"edit",name:n,vrf:val("#fevrf"),ip:val("#feip"),desc:val("#fed")},"Interface "+n));
+   $("#fevrf").onchange=()=>$("#fewarn").classList.toggle("hidden",val("#fevrf")===x.vrf)},
+ vrfadd(){form("Add VRF",`<label>VRF name<input id="fvn" class="mono" placeholder="GUEST"></label><div class="opts" style="border:0;padding:0">
+   <label class="chk"><input type="checkbox" id="fv4" checked><span><b>IPv4 routing</b><small>ip routing vrf NAME</small></span></label>
+   <label class="chk"><input type="checkbox" id="fv6"><span><b>IPv6 routing</b><small>ipv6 unicast-routing vrf NAME</small></span></label></div>
+   <div class="muted" style="font-size:12.5px">Creates <span class="mono">vrf instance NAME</span>. Then put interfaces in it under <b>Layer-3 interfaces</b>.</div>`,
+   ()=>review("vrf",{name:val("#fvn"),ipv4:$("#fv4").checked,ipv6:$("#fv6").checked},"Add VRF "+val("#fvn")))},
+ useradd(){userForm(null)},
+ dns(){const c=D.data.config;form("DNS",`<label>Name servers</label>${listRows("ld",c.dns.servers,false,"8.8.8.8")}<label>Domain name (optional)<input id="fdn" class="mono" value="${esc(c.dns.domain)}" placeholder="example.com"></label>`,
+   ()=>review("dns",{servers:readList("ld","ip"),domain:val("#fdn")},"DNS"));wireList("ld",false,"8.8.8.8")},
+ ntp(){const c=D.data.config;form("NTP and time zone",`<label>NTP servers</label>${listRows("ln",c.ntp.servers,true,"pool.ntp.org or 10.0.0.123")}<label>Time zone (optional)<input id="ftz" class="mono" value="${esc(c.ntp.timezone)}" placeholder="Asia/Jerusalem" list="tzs"></label><datalist id="tzs">${["UTC","Asia/Jerusalem","Europe/London","Europe/Berlin","Europe/Paris","America/New_York","America/Chicago","America/Los_Angeles","Asia/Tokyo","Asia/Singapore","Australia/Sydney"].map(z=>`<option>${z}</option>`).join("")}</datalist>`,
+   ()=>review("ntp",{servers:readList("ln","host"),timezone:val("#ftz")},"NTP"));wireList("ln",true,"pool.ntp.org")},
+ syslog(){const c=D.data.config;form("Syslog servers",`<label>Servers</label>${listRows("ls",c.syslog,false,"10.0.0.14")}`,()=>review("syslog",{servers:readList("ls","host")},"Syslog"));wireList("ls",false,"10.0.0.14")},
+ dot1x(){const x=D.data.config.dot1x,AV=["service-type","lldp system-name","lldp system-description","dhcp hostname","dhcp parameter-request-list","dhcp vendor-class-id"];
+   const chk=(id,on,t,c)=>`<label class="chk"><input type="checkbox" id="${id}" ${on?"checked":""}><span style="display:flex;flex-direction:column;gap:2px"><b>${t}</b><small class="muted">${c}</small></span></label>`,
+     gs=["radius",...x.groups.map(g=>g.name)],cur=m=>(m||"").replace(/^(start-stop )?group /,"").split(" ")[0]||"radius",
+     sel=(id,v)=>`<select id="${id}">${gs.map(g=>`<option value="${esc(g)}" ${g===v?"selected":""}>${g==="radius"?"All RADIUS servers (group radius)":esc(g)}</option>`).join("")}</select>`,
+     sec=t=>`<div class="fsec">${t}</div>`,two=a=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end">${a}</div>`,
+     av=x.aaaUnresp||"";
+   form("802.1X (port authentication)",`
+   ${sec("General")}${chk("d1on",x.enabled,"802.1X on the switch",'<span class="mono">dot1x system-auth-control</span>')}
+   <label>Authentication server group${sel("d1ag",cur(x.authMethod))}</label>
+   ${sec("Accounting")}${chk("d1acct",x.acctMethod,"Send accounting to RADIUS",'<span class="mono">aaa accounting dot1x default start-stop</span>')}
+   ${two(`<label>Accounting server group${sel("d1cg",cur(x.acctMethod||x.authMethod))}</label><label>Update interval, seconds<input id="d1int" class="mono" value="${esc(x.acctInterval)}" placeholder="default"></label>`)}
+   ${sec("Session handling")}
+   ${chk("d1coa",x.dynAuth,"Dynamic authorization (CoA)","The RADIUS server may change or end a session, e.g. move a device to another VLAN")}
+   ${chk("d1lldp",x.lldpBypass,"LLDP bypass","LLDP passes before authentication, so phones and access points are recognised")}
+   ${sec("When there is no answer")}
+   ${two(`<label>RADIUS server down<select id="d1aaa"><option value="">Ports stay unauthorized (default)</option><option value="allow" ${av==="allow"?"selected":""}>Cached results, else allow traffic</option><option value="vlan" ${av&&av!=="allow"?"selected":""}>Cached results, else allow a VLAN</option></select></label><label id="d1aaavl">VLAN<input id="d1aaav" class="mono" value="${av&&av!=="allow"?esc(av):""}" placeholder="999"></label>`)}
+   ${two(`<label>Client without 802.1X (no EAPOL answer)<select id="d1eaps"><option value="">MAB or unauthorized (default)</option><option value="vlan" ${x.eapolUnrespVlan?"selected":""}>Allow a VLAN</option></select></label><label id="d1eapl">VLAN<input id="d1eap" class="mono" value="${esc(x.eapolUnrespVlan)}" placeholder="998"></label>`)}
+   ${sec("Information sent to RADIUS (av-pairs)")}
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px">${AV.map(a=>`<label class="chk mono" style="font-size:12.5px"><input type="checkbox" class="d1av" value="${a}" ${x.avPairs.includes(a)?"checked":""}> ${a}</label>`).join("")}</div>
+   ${x.radius.length?"":`<div class="note warn" style="font-size:12.5px">No RADIUS server is configured: add one in the RADIUS servers card first.</div>`}`,
+   ()=>{const a=$("#d1aaa").value;
+     review("dot1x",{enabled:$("#d1on").checked,accounting:$("#d1acct").checked,authGroup:$("#d1ag").value,acctGroup:$("#d1cg").value,dynAuth:$("#d1coa").checked,lldpBypass:$("#d1lldp").checked,
+       aaaUnresp:a==="vlan"?val("#d1aaav"):a,eapolUnrespVlan:$("#d1eaps").value?val("#d1eap"):"",acctInterval:val("#d1int"),avPairs:[...document.querySelectorAll(".d1av:checked")].map(x=>x.value)},"802.1X settings")});
+   const sync=()=>{$("#d1aaavl").style.visibility=$("#d1aaa").value==="vlan"?"":"hidden";$("#d1eapl").style.visibility=$("#d1eaps").value?"":"hidden";
+     $("#d1cg").disabled=$("#d1int").disabled=!$("#d1acct").checked};
+   ["#d1aaa","#d1eaps","#d1acct"].forEach(q=>$(q).onchange=sync);sync()},
+ radius(){const x=D.data.config.dot1x,mv=D.data.mgmtVrf||"default";
+   const rrow=r=>`<div class="lrow rr" style="display:flex;gap:8px;align-items:center"><input class="mono rh" style="flex:1" value="${esc(r.host||"")}" placeholder="10.0.0.20">${vrfSel("",r.vrf||mv)}<input class="mono rk" type="password" autocomplete="new-password" style="width:170px" placeholder="${r.key?"key unchanged":"shared key"}"><button class="btn sm del" type="button" data-rx>✕</button></div>`;
+   const srow=i=>`<div class="lrow sr" style="display:flex;gap:8px;align-items:center"><span class="muted" style="font-size:12.5px;white-space:nowrap">Servers in VRF</span>${vrfSel("",i.vrf||mv)}<span class="muted" style="font-size:12.5px;white-space:nowrap">are reached from</span><input class="mono si" style="flex:1" value="${esc(i.intf||"")}" placeholder="Management1"><button class="btn sm del" type="button" data-rx>✕</button></div>`;
+   form("RADIUS servers",`<div><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Servers (address, VRF, shared key)</div><div id="rl">${x.radius.map(rrow).join("")}</div><button class="btn sm" type="button" id="radd">+ Add server</button></div>
+   <div><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Source interface (optional): one per VRF, used for all servers in that VRF. Without one, the switch uses the address of the outgoing interface.</div><div id="sl">${x.srcIf.map(srow).join("")}</div><button class="btn sm" type="button" id="sadd">+ Add source interface</button></div>
+   ${x.loginRadius?`<div class="note warn" style="font-size:12.5px">Switch sign-in also uses RADIUS (<span class="mono">aaa authentication login ... radius</span>): removing or changing a server can affect sign-in. The rollback timer protects you.</div>`:""}
+   <div class="muted" style="font-size:12.5px">The key is sent to the switch once and stored there encrypted; EOSView does not keep or show it. Leave it empty to keep the current key.</div>`,
+   ()=>{const radius=[...document.querySelectorAll("#rl .rr")].map(r=>({host:r.querySelector(".rh").value.trim(),vrf:r.querySelector("select").value,key:r.querySelector(".rk").value})).filter(r=>r.host);
+     const srcIfs=[...document.querySelectorAll("#sl .sr")].map(r=>({vrf:r.querySelector("select").value,intf:r.querySelector(".si").value.trim()})).filter(r=>r.intf);
+     review("radius",{radius,srcIfs},"RADIUS servers")});
+   const wire=()=>document.querySelectorAll("#rl [data-rx],#sl [data-rx]").forEach(b=>b.onclick=()=>b.closest(".lrow").remove());wire();
+   $("#radd").onclick=()=>{$("#rl").insertAdjacentHTML("beforeend",rrow({}));wire()};
+   $("#sadd").onclick=()=>{$("#sl").insertAdjacentHTML("beforeend",srow({}));wire()}},
+ addrlock(){const d=D.data,a=d.addrLock,ev=eosVer(d.eos),lt=v=>ev&&verLt(ev,v),noAck=lt([4,36,0]);
+   /* DHCP LeaseQuery is not offered: only shown when the switch already uses it */
+   const mode=a.mode||(noAck?"guard":"ack"),hasQuery=a.mode==="query";
+   form("Address locking",`${noAck?`<div class="note warn" style="font-size:12.5px"><b>Upgrade to EOS 4.36 or later if you can.</b> This switch runs ${esc(d.eos)}, where only rogue DHCP protection can be set up here. From 4.36 the switch reads the DHCP answers on the uplink and locks each host to the address it was given. ${pgUpLink()}</div>`:""}
+   <div class="opts"><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">How the switch learns which address each host may use</div>
+   <label class="chk"><input type="radio" name="alm" value="ack" ${mode==="ack"?"checked":""} ${noAck?"disabled":""}><span><span><b>DHCP ACK packets</b> ${noAck?'<span class="muted">(needs EOS 4.36, '+pgUpLink("upgrade")+')</span>':'<span class="chip">recommended</span>'}</span><small>The switch reads the DHCP answers arriving on the port(s) toward the DHCP server. Nothing is needed on the DHCP server.</small></span></label>
+   ${hasQuery?`<label class="chk"><input type="radio" name="alm" value="query" checked><span><span><b>DHCP LeaseQuery</b> <span class="muted">(current setting on this switch; no longer offered: choose DHCP ACK packets to change)</span></span><small>The switch asks the DHCP server (RFC 4388).</small></span></label>`:""}
+   <label class="chk"><input type="radio" name="alm" value="guard" ${mode==="guard"?"checked":""}><span><b>Rogue DHCP protection only</b><small>No address enforcement: IP and ARP pass, only DHCP server answers from locked ports are dropped.</small></span></label></div>
+   <div id="alsiL"><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Port(s) toward the DHCP server (usually the uplink)</div>${ifPick("alsi")}</div>
+   <label id="alliL">Local interface (layer 3, with an address that reaches the DHCP server)<input id="alli" class="mono" value="${esc(a.localIf)}" placeholder="Vlan100"></label>
+   <label id="alsvL"><span id="alsvT"></span><input id="alsv" class="mono" value="${esc(a.servers.join(", "))}" placeholder="10.0.0.5, 10.0.0.6"></label>
+   <label>VLANs with address locking (IPv4)<input id="alvl" class="mono" value="${esc(vlanRanges(a.vlans.filter(v=>v.ipv4).map(v=>v.id)))}" placeholder="10, 20-30"></label>
+   <div class="muted" style="font-size:12px;margin:-4px 0 6px">Every port in these VLANs is locked. Remove a VLAN here to turn locking off on it. IPv6 and "protection only" per VLAN: the VLAN table of this card. Exclude the uplinks first (Excluded ports).</div>
+   <div class="opts"><label class="chk"><input type="checkbox" id="al6" ${a.enf6Off?"checked":""}><span><b>IPv6 protection</b><small>Lets VLANs and ports also drop router advertisements, redirects and DHCPv6 answers from hosts. IPv6 addresses are not enforced.</small></span></label>
+   <label class="chk"><input type="checkbox" id="alex" ${a.expMacOff?"checked":""}><span><b>Keep addresses after the MAC ages out</b><small>By default an address is released when its MAC address leaves the MAC table.</small></span></label>
+   <label class="chk"><input type="checkbox" id="alld" ${a.logDenied?"checked":""} ${lt([4,34,2])?"disabled":""}><span><span><b>Log drops of denied addresses</b> ${lt([4,34,2])?'<span class="muted">(needs EOS 4.34.2, '+pgUpLink("upgrade")+')</span>':""}</span></span></label>
+   <label class="chk"><input type="checkbox" id="alls" ${a.logDhcp?"checked":""} ${lt([4,36,2])?"disabled":""}><span><span><b>Log dropped DHCP server packets</b> ${lt([4,36,2])?'<span class="muted">(needs EOS 4.36.2, '+pgUpLink("upgrade")+')</span>':""}</span><small>A syslog message for every rogue DHCP answer.</small></span></label>
+   <label class="chk"><input type="checkbox" id="aldis" ${a.disabled?"checked":""}><span><b>Pause address locking</b><small><span class="mono">disabled</span>: keeps the configuration but every host may use any address.</small></span></label></div>
+   <div class="muted" style="font-size:12.5px">These settings alone do not lock anything: address locking takes effect on the VLANs where it is turned on (the VLAN table of this card), or on single ports: <a href="/" target="_blank" rel="noopener">Interface Config page</a> › select a port › Advanced config › Address locking.</div>`,
+   ()=>{const list=q=>val(q).split(/[\s,]+/).filter(Boolean);
+     review("addrlock",{mode:document.querySelector("[name=alm]:checked").value,serverIfs:$("#alsi").dataset.val,localIf:val("#alli"),servers:list("#alsv"),vlans:val("#alvl"),ipv6:$("#al6").checked,expMacOff:$("#alex").checked,logDenied:$("#alld").checked,logDhcp:$("#alls").checked,disabled:$("#aldis").checked},"Address locking")});
+   ifPickInit("alsi",a.serverIfs);
+   const sync=()=>{const m=document.querySelector("[name=alm]:checked").value;
+     $("#alsiL").style.display=m==="ack"?"":"none";$("#alliL").style.display=m==="query"?"":"none";$("#alsvL").style.display=m==="guard"?"none":"";
+     $("#alsvT").textContent=m==="ack"?"DHCP server addresses (optional: empty = accept the answers of any server on those ports)":"DHCP server addresses (at least one)"};
+   document.querySelectorAll("[name=alm]").forEach(r=>r.onchange=sync);sync()},
+ addrlockvlan(id){const d=D.data,a=d.addrLock,v=id?a.vlans.find(x=>x.id===+id)||{}:{ipv4:true};
+   form(id?"Address locking: VLAN "+esc(id):"Add address locking to a VLAN",`${id?"":`<label>VLAN<select id="alvid">${(d.vlans||[]).filter(x=>!a.vlans.some(y=>y.id===x.id&&(y.ipv4||y.ipv6))).map(x=>`<option value="${x.id}">${x.id}${x.name?" · "+esc(x.name):""} (${x.ports} ports)</option>`).join("")}</select></label>`}
+   <div class="opts"><label class="chk"><input type="checkbox" id="alv4" ${v.ipv4?"checked":""}><span><b>IPv4</b><small>All member ports of the VLAN pass only authorized source addresses (IP and ARP) and drop DHCP server answers.</small></span></label>
+   <label class="chk"><input type="checkbox" id="alv6" ${v.ipv6?"checked":""} ${a.enf6Off?"":"disabled"}><span><span><b>IPv6</b> ${a.enf6Off?"":'<span class="muted">(turn on IPv6 protection in the address locking settings first)</span>'}</span><small>Drops router advertisements, redirects and DHCPv6 answers from hosts.</small></span></label>
+   <label class="chk"><input type="checkbox" id="alvo" ${v.enfOff?"checked":""}><span><b>Rogue DHCP protection only for this VLAN</b><small><span class="mono">locked-address ipv4 enforcement disabled</span>: IP and ARP are not filtered.</small></span></label></div>
+   <div class="note warn" style="font-size:12.5px">With enforcement on, a host whose address the switch has not learned loses connectivity: hosts with a fixed address need a static lease, and hosts that are already connected get their address authorized only when the switch learns their lease (in DHCP ACK mode: at their next DHCP renewal). Exclude the uplinks first (Excluded ports), then start with one VLAN and use the rollback timer.</div>`,
+   ()=>{const vid=id?+id:+$("#alvid").value;review("addrlockvlan",{vlan:vid,ipv4:$("#alv4").checked,ipv6:$("#alv6").checked,enfOff:$("#alvo").checked},"Address locking: VLAN "+vid)})},
+ addrlockexcl(){const a=D.data.addrLock,cur=a.ports.filter(p=>p.off4||p.off6).map(p=>p.name);
+   form("Address locking: excluded ports",`<div><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Ports that are never locked, even when their VLAN is</div>${ifPick("alxp")}</div>
+   <div class="muted" style="font-size:12.5px">Exclude every port that leads to another switch, a router or the DHCP server: uplinks, port-channels between switches. Their traffic comes from many hosts and must not be filtered. In LeaseQuery mode the port behind the local interface must be excluded too. Sets <span class="mono">address-family ipv4 disabled</span> and <span class="mono">address-family ipv6 disabled</span> on each port.</div>`,
+   ()=>review("addrlockexcl",{ports:$("#alxp").dataset.val},"Address locking: excluded ports"));
+   ifPickInit("alxp",cur)},
+ acl(name){const L=D.data.aclList||[],a=name?L.find(x=>x.name===name):null;
+   let mode="gui";
+   const std=()=>a?a.standard:!!$("#act").value;
+   /* one rule of EOS text <-> the fields of a builder row; what the builder cannot show stays a text row */
+   const addr=(t,i)=>t[i]==="any"?["any",i+1]:t[i]==="host"&&t[i+1]?[t[i+1],i+2]:/^\d+\.\d+\.\d+\.\d+\/\d+$/.test(t[i]||"")?[t[i],i+1]:null;
+   const parse=line=>{const t=line.trim().replace(/^\d+\s+/,"").split(/\s+/),raw={raw:t.join(" ")};
+     if(t[0]!=="permit"&&t[0]!=="deny")return raw;
+     const r={act:t[0],proto:"ip",src:"any",dst:"any",port:"",log:false};let i=1;
+     if(!std()){if(!["ip","tcp","udp","icmp"].includes(t[i]))return raw;r.proto=t[i++]}
+     let x=addr(t,i);if(!x)return raw;r.src=x[0];i=x[1];
+     if(!std()){x=addr(t,i);if(!x)return raw;r.dst=x[0];i=x[1];
+       if(t[i]==="eq"&&/^\d+$/.test(t[i+1]||"")&&(r.proto==="tcp"||r.proto==="udp")){r.port=t[i+1];i+=2}}
+     if(t[i]==="log"){r.log=true;i++}
+     return i===t.length?r:raw};
+   const fmtA=v=>{v=v.trim();return !v||v==="any"?"any":v.includes("/")?v:"host "+v};
+   const fmt=r=>r.raw!==undefined?r.raw.trim():std()?`${r.act} ${fmtA(r.src)}${r.log?" log":""}`:`${r.act} ${r.proto} ${fmtA(r.src)} ${fmtA(r.dst)}${r.port&&(r.proto==="tcp"||r.proto==="udp")?" eq "+r.port:""}${r.log?" log":""}`;
+   const mv=`<button class="btn sm" type="button" data-up title="Move up">↑</button><button class="btn sm" type="button" data-dn title="Move down">↓</button><button class="btn sm del" type="button" data-rx title="Remove">✕</button>`;
+   const rowH=r=>r.raw!==undefined?`<div class="lrow ar" data-raw style="display:flex;gap:6px;align-items:center"><input class="mono rw" style="flex:1" value="${esc(r.raw)}" placeholder="remark text, or a rule in EOS syntax">${mv}</div>`:
+     `<div class="lrow ar" style="display:flex;gap:6px;align-items:center"><select class="ra"><option ${r.act==="permit"?"selected":""}>permit</option><option ${r.act==="deny"?"selected":""}>deny</option></select>
+     ${std()?"":`<select class="rp">${["ip","tcp","udp","icmp"].map(x=>`<option ${r.proto===x?"selected":""}>${x}</option>`).join("")}</select>`}
+     <input class="mono rs" style="flex:1;min-width:0" value="${esc(r.src)}" placeholder="any" title="Source: any, one address (10.1.1.5) or a subnet (10.0.0.0/8)">
+     ${std()?"":`<span class="muted">to</span><input class="mono rd" style="flex:1;min-width:0" value="${esc(r.dst)}" placeholder="any" title="Destination: any, one address or a subnet"><input class="mono rt" style="width:70px" inputmode="numeric" value="${esc(r.port)}" placeholder="port" title="Destination port (tcp / udp only); empty = any">`}
+     <label class="chk" style="white-space:nowrap" title="Write a syslog message when the rule matches"><input type="checkbox" class="rl" ${r.log?"checked":""}> log</label>${mv}</div>`;
+   const read=()=>[...document.querySelectorAll("#acb .ar")].map(e=>e.hasAttribute("data-raw")?{raw:e.querySelector(".rw").value}:
+     {act:e.querySelector(".ra").value,proto:(e.querySelector(".rp")||{}).value||"ip",src:e.querySelector(".rs").value,dst:(e.querySelector(".rd")||{}).value||"any",port:((e.querySelector(".rt")||{}).value||"").trim(),log:e.querySelector(".rl").checked});
+   const draw=rows=>{$("#acb").innerHTML=rows.map(rowH).join("")||'<div class="muted" style="font-size:12.5px">No rules yet.</div>';
+     document.querySelectorAll("#acb .ar").forEach(e=>{const pt=e.querySelector(".rt"),pr=e.querySelector(".rp");
+       if(pt&&pr){const s=()=>{pt.disabled=!(pr.value==="tcp"||pr.value==="udp")};pr.onchange=s;s()}
+       e.querySelector("[data-rx]").onclick=()=>{e.remove();draw(read())};
+       e.querySelector("[data-up]").onclick=()=>{if(e.previousElementSibling){e.parentNode.insertBefore(e,e.previousElementSibling);draw(read())}};
+       e.querySelector("[data-dn]").onclick=()=>{if(e.nextElementSibling){e.parentNode.insertBefore(e.nextElementSibling,e);draw(read())}}})};
+   const toText=()=>read().map(fmt).filter(Boolean).join("\n");
+   const fromText=()=>$("#acr").value.split("\n").filter(l=>l.trim()).map(parse);
+   const show=()=>{$("#acG").style.display=mode==="gui"?"":"none";$("#acT").style.display=mode==="gui"?"none":"";
+     $("#acmg").classList.toggle("primary",mode==="gui");$("#acmt").classList.toggle("primary",mode!=="gui")};
+   form(a?"Access list "+esc(name):"Add IP access list",`${a?"":`<div class="fgrid"><label>Name<input id="acn" class="mono" placeholder="WEB-ONLY"></label>
+   <label>Type<select id="act"><option value="">extended (protocol, source, destination, port)</option><option value="1">standard (source only)</option></select></label></div>`}
+   <div style="display:flex;gap:6px;align-items:center"><span class="muted" style="font-size:12.5px;margin-right:auto">Rules are checked from top to bottom; the first match decides. Traffic that matches no rule is denied.</span><button class="btn sm" type="button" id="acmg" style="white-space:nowrap">Rule builder</button><button class="btn sm" type="button" id="acmt" style="white-space:nowrap">EOS syntax</button></div>
+   <div id="acG"><div id="acb" style="display:flex;flex-direction:column;gap:6px"></div>
+     <div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm" type="button" id="acadd">+ Add rule</button><button class="btn sm" type="button" id="acrem">+ Add remark</button></div>
+     <div class="muted" style="font-size:12.5px;margin-top:6px">Source and destination: <span class="mono">any</span>, one address (<span class="mono">10.1.1.5</span>) or a subnet (<span class="mono">10.0.0.0/8</span>). The rules are numbered 10, 20, 30… in this order. A rule the builder cannot show (port ranges, tcp flags…) appears as a line of EOS syntax.</div></div>
+   <div id="acT"><textarea id="acr" class="mono" rows="10" spellcheck="false" placeholder="10 permit tcp 10.0.0.0/8 any eq 443&#10;20 permit icmp any any&#10;30 deny ip any any">${a?esc(a.rules.map(r=>r.seq+" "+r.text).join("\n")):""}</textarea>
+     <div class="muted" style="font-size:12.5px;margin-top:6px">One rule per line: <span class="mono">[number] permit|deny PROTOCOL SOURCE DESTINATION [eq PORT]</span>, or for a standard list <span class="mono">permit 10.0.0.0/8</span>. <span class="mono">remark TEXT</span> adds a comment. Without numbers the rules are numbered 10, 20, 30…</div></div>
+   ${a&&a.usedBy.length?`<div class="note warn" style="font-size:12.5px">In use by: ${a.usedBy.map(esc).join(", ")}. The change takes effect there at once. If this list protects access to the switch itself, a wrong rule can cut off management: keep the rollback timer.</div>`:""}`,
+   ()=>{const rules=mode==="gui"?toText():$("#acr").value;
+     review("acl",a?{name,rules}:{name:val("#acn"),new:true,standard:std(),rules},"Access list "+(a?name:val("#acn")))});
+   draw(fromText());show();
+   $("#acmg").onclick=()=>{if(mode!=="gui"){mode="gui";draw(fromText());show()}};
+   $("#acmt").onclick=()=>{if(mode==="gui"){mode="text";$("#acr").value=toText();show()}};
+   $("#acadd").onclick=()=>draw([...read(),{act:"permit",proto:"ip",src:"any",dst:"any",port:"",log:false}]);
+   $("#acrem").onclick=()=>draw([...read(),{raw:"remark "}]);
+   if(!a)$("#act").onchange=()=>draw(read().map(r=>r.raw!==undefined?r:parse(fmt(r))))},
+ mlag(){const m=D.data.config.mlag;
+   form(m.configured?"MLAG":"Set up MLAG (this switch)",`<div class="muted" style="font-size:12.5px">Configure each of the two switches with the same domain ID and VLAN, swapped addresses, and their ends of the peer link. Peer-link ports: two or more, direct cables between the switches.</div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+   <label>Domain ID<input id="mdom" class="mono" value="${esc(m.domainId||"")}" placeholder="CAMPUS-MLAG"></label>
+   <label>Peer VLAN<input id="mvl" class="mono" value="${esc((m.localInterface||"").replace(/^Vlan/,"")||"4094")}"></label>
+   <label>This switch address<input id="mloc" class="mono" value="${esc(m.localIp||"")}" placeholder="10.255.255.1/30"></label>
+   <label>Peer switch address<input id="mpeer" class="mono" value="${esc(m.peerAddress||"")}" placeholder="10.255.255.2"></label>
+   <label>Peer-link port-channel<input id="mpc" class="mono" value="${esc((m.peerLink||"").replace(/^Port-Channel/,"")||"1000")}"></label>
+   <label>Reload delay MLAG ports (s, optional)<input id="mrd" class="mono" value="${esc(m.reloadDelay||"")}" placeholder="300"></label>
+   <label>Reload delay other ports (s, optional)<input id="mrdn" class="mono" value="${esc(m.reloadDelayNonMlag||"")}" placeholder="330"></label>
+   <label>Peer-link ports<input id="mlinks" class="mono" value="${esc((m.peerLinkPorts||[]).map(p=>p.replace("Ethernet","Et")).join(","))}" placeholder="Et49-50"></label></div>
+   <div class="muted" style="font-size:12.5px">Peer-link ports: a list or range such as <span class="mono">Et49-50</span> or <span class="mono">Et49,Et52</span>${m.configured?"; leave it as it is to keep the current ones":""}.</div>
+   <div class="note warn" style="font-size:12.5px">The peer-link ports become members of the port-channel: their current settings are replaced. Use the rollback timer, and check that the switch is not managed through those ports.</div>`,
+   ()=>review("mlag",{domainId:val("#mdom"),vlan:val("#mvl"),localIp:val("#mloc"),peerIp:val("#mpeer"),portChannel:val("#mpc"),reloadDelay:val("#mrd"),reloadDelayNonMlag:val("#mrdn"),links:val("#mlinks")},"MLAG "+val("#mdom")))},
+ varp(){form("Virtual router MAC",`<label>MAC address (the same on both MLAG switches; empty = remove)<input id="vmac" class="mono" value="${esc(D.data.config.varpMac||"")}" placeholder="00:1c:73:00:00:99"></label>
+   <div class="muted" style="font-size:12.5px"><span class="mono">ip virtual-router mac-address</span>: the shared gateway MAC for VARP. With <span class="mono">ip virtual-router address</span> on the VLAN interfaces, both MLAG switches answer as the same default gateway, so hosts keep their gateway when one switch fails.</div>`,
+   ()=>review("varp",{mac:val("#vmac")},"Virtual router MAC"))},
+ portchannel(num,pre){const L=D.data.config.portChannelList||[],x=num!=null?L.find(p=>p.num===num):null,lldp=D.data.lldpPorts||{};
+   const used=new Set(L.flatMap(p=>p.members.map(m=>m.name))),next=(()=>{let i=1;while(L.some(p=>p.num===i))i++;return i})();
+   const short=n=>n.replace(/^Ethernet/,"Et"),cur=x?x.members.map(m=>m.name):(pre||[]);
+   form(x?esc(x.name):"Add port-channel",`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Port-channel number (1-2000)${x?`<input id="pcn" class="mono" value="${x.num}" disabled>`:`<input id="pcn" class="mono" inputmode="numeric" value="${next}">`}</label>
+     <label>LACP mode<select id="pcl"><option value="active">active (recommended)</option><option value="passive">passive</option><option value="on">static (on): no LACP</option></select></label></div>
+     <label>Member ports <span class="muted">(e.g. Et49-50 or Et1,Et3; up to 16)</span><input id="pcm" class="mono" value="${esc(cur.map(short).join(","))}" placeholder="Et49-50"></label>
+     <div id="pcw" class="note warn hidden" style="font-size:12.5px"></div>
+     ${D.data.config.mlag.configured?`<label>MLAG id <span class="muted">(empty = this switch only; for a port-channel split over both MLAG switches use the same id on both, e.g. the port-channel number)</span><input id="pcmid" class="mono" inputmode="numeric" value="${x&&x.mlag!=null?x.mlag:""}" placeholder="${x?x.num:next}"></label>
+     <div class="muted" style="font-size:12.5px;margin-top:-4px">MLAG port-channel: create the same port-channel on the peer switch too (in its own EOSView), with the same MLAG id, LACP mode and VLANs and its own member ports. The connected device then sees one LACP partner over both switches.</div>`:""}
+     <label>Description<input id="pcd" value="${esc(x?x.description:"")}" placeholder="uplink to distribution" maxlength="100"></label>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Mode<select id="pcmo"><option value="access">access (one VLAN)</option><option value="trunk">trunk (several VLANs)</option></select></label>
+     <label id="pcav">Access VLAN<input id="pcvl" class="mono" inputmode="numeric" value="${x?x.accessVlan:1}"></label>
+     <label id="pcnv" class="hidden">Native VLAN<input id="pcnvl" class="mono" inputmode="numeric" value="${x?x.nativeVlan:1}"></label></div>
+     <label id="pcal" class="hidden">Allowed VLANs <span class="muted">(all, none, or e.g. 10,20-30)</span><input id="pcalv" class="mono" value="${esc(x?(x.allowed||"all"):"all")}"></label>
+     <div class="muted" style="font-size:12.5px">Configure the other side the same way (same ports bundled, same LACP and VLANs). The member ports take their VLAN settings from the port-channel. Applied with a rollback timer: if this cuts your connection, EOS restores the previous configuration by itself.</div>`,
+   ()=>review("portchannel",{action:x?"edit":"create",num:x?x.num:val("#pcn"),lacp:val("#pcl"),members:val("#pcm"),description:val("#pcd"),mode:val("#pcmo"),
+       accessVlan:val("#pcvl"),nativeVlan:val("#pcnvl"),allowed:val("#pcalv"),...($("#pcmid")?{mlag:val("#pcmid")}:{})},(x?"Change ":"Create ")+"Port-Channel"+(x?x.num:val("#pcn"))));
+   if(x){$("#pcl").value=(x.members[0]||{}).lacp||"active";$("#pcmo").value=x.mode==="trunk"?"trunk":"access"}
+   const sw=()=>{const t=$("#pcmo").value==="trunk";$("#pcav").classList.toggle("hidden",t);$("#pcnv").classList.toggle("hidden",!t);$("#pcal").classList.toggle("hidden",!t)};
+   $("#pcmo").onchange=sw;sw();
+   /* warnings: ports in another port-channel, and ports with an LLDP neighbor (likely an uplink or the path you use now) */
+   const exp=t=>t.split(/[\s,]+/).filter(Boolean).flatMap(k=>{const m=/^(?:et(?:hernet)?)?((?:\d+\/)*)(\d+)(?:-(\d+))?$/i.exec(k);if(!m)return[];const a=+m[2],b=m[3]?+m[3]:a,o=[];for(let i=a;i<=Math.min(b,a+64);i++)o.push("Ethernet"+m[1]+i);return o});
+   const chk=()=>{const ms=exp(val("#pcm")),w=[];
+     const other=ms.filter(n=>used.has(n)&&!(x&&x.members.some(m=>m.name===n)));
+     if(other.length)w.push(`<b>${other.map(short).join(", ")}</b> already belong to another port-channel.`);
+     const nb=ms.filter(n=>lldp[n]&&!(x&&x.members.some(m=>m.name===n)));
+     if(nb.length)w.push(`${nb.map(n=>`<b>${short(n)}</b> → ${esc(lldp[n])}`).join(", ")}: these ports have a neighbor (LLDP). If this is an uplink or the way you reach this switch, the link can drop until the other side is configured as a port-channel too.`);
+     if(val("#pcl")==="on")w.push("Static (on) bundles without any check: a wrong cable can create a loop. Use LACP when the other side supports it.");
+     $("#pcw").innerHTML=w.join("<br>");$("#pcw").classList.toggle("hidden",!w.length)};
+   $("#pcm").oninput=$("#pcl").onchange=chk;chk()},
+ mlagpc(name){const x=D.data.config.mlag.portChannels.find(p=>p.name===name);
+   form(esc(name)+": MLAG id",`<label>MLAG id (1-2000, the same on both switches; empty = this switch only)<input id="mid" class="mono" value="${x.mlag!=null?x.mlag:""}" placeholder="${(name.match(/\d+$/)||[""])[0]}"></label>
+   <div class="muted" style="font-size:12.5px">With the same MLAG id on both switches, the two port-channels act as one toward the connected device (it sees one LACP partner).</div>`,
+   ()=>review("mlagpc",{name,mlag:val("#mid")},name+" MLAG id"))},
+ rgroup(name){const x=D.data.config.dot1x,g=name?x.groups.find(v=>v.name===name):null,has=v=>g&&g.servers.some(s=>s.host===v.host&&s.vrf===v.vrf);
+   if(!x.radius.length){alert("Add a RADIUS server first.");return}
+   form(name?"RADIUS server group "+esc(name):"Add RADIUS server group",`${name?"":`<label>Group name<input id="rgn" class="mono" placeholder="RAD-GRP"></label>`}
+   <div><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Servers in the group (tried in this order)</div>
+   ${x.radius.map((r,i)=>`<label class="chk mono" style="font-size:12.5px"><input type="checkbox" class="rgs" data-i="${i}" ${has(r)?"checked":""}> ${esc(r.host)}${r.vrf!=="default"?` <span class="muted">(VRF ${esc(r.vrf)})</span>`:""}</label>`).join("")}</div>
+   <div class="muted" style="font-size:12.5px"><span class="mono">aaa group server radius NAME</span>. Then choose the group for 802.1X authentication / accounting in the 802.1X card.</div>`,
+   ()=>{const n=name||val("#rgn");review("radiusgroup",{name:n,servers:[...document.querySelectorAll(".rgs:checked")].map(c=>{const r=x.radius[+c.dataset.i];return {host:r.host,vrf:r.vrf}})},"RADIUS group "+n)})},
+ v3group(name){const g=name?D.data.config.snmp.groups.find(x=>x.name===name):null;
+   form(name?"SNMPv3 group "+esc(name):"Add SNMPv3 group",`${name?"":`<label>Group name<input id="gn" class="mono" placeholder="NMS-RO"></label>`}
+   <label>Security level<select id="gl"><option value="priv" ${!g||g.level==="priv"?"selected":""}>priv: authentication and encryption (recommended)</option><option value="auth" ${g&&g.level==="auth"?"selected":""}>auth: authentication only</option></select></label>
+   <label>Access<select id="ga"><option value="ro">read-only</option><option value="rw" ${g&&g.write?"selected":""}>read-write</option></select></label>
+   <div class="muted" style="font-size:12.5px">Gives access to all MIBs (view <span class="mono">all</span> = iso, created if missing).</div>`,
+   ()=>{const n=name||val("#gn");review("snmpv3",{group:{name:n,level:$("#gl").value,write:$("#ga").value==="rw"}},"SNMPv3 group "+n)})},
+ v3user(name){const u=name?D.data.config.snmp.users.find(x=>x.name===name):null,gs=D.data.config.snmp.groups.filter(g=>g.version==="v3");
+   if(!gs.length){alert("Add an SNMPv3 group first.");return}
+   form(name?"SNMPv3 user "+esc(name):"Add SNMPv3 user",`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+   ${name?"":`<label>User name<input id="un3" class="mono" placeholder="nms"></label>`}
+   <label>Group<select id="ug">${gs.map(g=>`<option ${u&&u.group===g.name?"selected":""}>${esc(g.name)}</option>`).join("")}</select></label>
+   <label>Authentication<select id="uau">${["sha256","sha384","sha512","sha","md5"].map(a=>`<option ${u&&u.auth===a?"selected":""}>${a}</option>`).join("")}</select></label>
+   <label>Authentication password<input id="uap" type="password" autocomplete="new-password" class="mono" placeholder="8-64 characters"></label>
+   <label>Privacy (encryption)<select id="upr">${["aes","aes192","aes256","des"].map(a=>`<option ${u&&u.priv===a?"selected":""}>${a}</option>`).join("")}<option value="" ${u&&!u.priv?"selected":""}>none (auth only)</option></select></label>
+   <label>Privacy password<input id="upp" type="password" autocomplete="new-password" class="mono" placeholder="8-64 characters"></label></div>
+   <div class="muted" style="font-size:12.5px">The switch stores the passwords as localized keys; EOSView does not keep or show them${name?". Enter both passwords again to change the user":""}.</div>`,
+   ()=>{const n=name||val("#un3");review("snmpv3",{user:{name:n,group:$("#ug").value,auth:$("#uau").value,authPass:$("#uap").value,priv:$("#upr").value,privPass:$("#upp").value}},"SNMPv3 user "+n)})},
+ banner(){form("Login banner",`<label>Text shown before sign-in (SSH, console and the EOSView sign-in page)<textarea id="bt" class="mono" rows="8" maxlength="2000" placeholder="Authorized access only.">${esc(D.data.config.banner||"")}</textarea></label>
+   <div class="muted" style="font-size:12.5px">Plain text, up to 40 lines. Leave it empty to remove the banner.</div>`,
+   ()=>review("banner",{text:$("#bt").value},"Login banner"))},
+ snmp(){const n=D.data.config.snmp,mv=D.data.mgmtVrf||"default";
+   const crow=x=>`<div class="lrow cr" style="display:flex;gap:8px;align-items:center" ${x.id!=null?`data-id="${x.id}"`:""}>${x.id!=null?`<span class="mono" style="flex:1">••••••</span><span class="muted" style="width:120px">${x.access==="rw"?"read-write":"read-only"}</span>`:`<input class="mono cn" type="password" autocomplete="new-password" style="flex:1" placeholder="community"><select class="ca" style="width:120px"><option value="ro">read-only</option><option value="rw">read-write</option></select>`}<button class="btn sm del" type="button" data-rx>✕</button></div>`;
+   const hrow=x=>`<div class="lrow hr" style="display:flex;gap:8px;align-items:center" ${x.id!=null?`data-id="${x.id}"`:""}>${x.id!=null?`<span class="mono" style="flex:1">${esc(x.host)}</span><span class="muted">VRF ${esc(x.vrf)}, v${esc(x.version)}${x.user?", "+esc(x.user):""}</span>`:`<input class="mono hh" style="flex:1" placeholder="10.0.0.30">${vrfSel("",mv)}<select class="hv" style="width:auto"><option value="2c">v2c</option><option value="3">v3 (priv)</option></select><input class="mono hc" autocomplete="off" style="width:140px" placeholder="community / v3 user">`}<button class="btn sm del" type="button" data-rx>✕</button></div>`;
+   const vs=D.data.vrfs;
+   form("SNMP",`<div class="fgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Contact<input id="sc" value="${esc(n.contact)}" placeholder="noc@example.com"></label><label>Location<input id="sl" value="${esc(n.location)}" placeholder="Building A, IDF-2"></label></div>
+   <div><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Communities (SNMP v2c)</div><div id="cl">${n.communities.map(crow).join("")}</div><button class="btn sm" type="button" id="cadd">+ Add community</button></div>
+   <div><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Agent runs in VRF (where the SNMP managers reach the switch)</div><div style="display:flex;gap:14px;flex-wrap:wrap">${vs.map(v=>`<label class="chk"><input type="checkbox" class="sv" value="${esc(v)}" ${n.vrfs.includes(v)||(v==="default"&&!n.vrfs.length)?"checked":""}> ${esc(v)}</label>`).join("")}</div></div>
+   <div><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Trap receivers (v2c)</div><div id="hl">${n.hosts.map(hrow).join("")}</div><button class="btn sm" type="button" id="hadd">+ Add receiver</button></div>
+   <div class="opts" style="border:0;padding:0"><label class="chk"><input type="checkbox" id="st" ${n.traps?"checked":""}><span><b>Send traps</b><small><span class="mono">snmp-server enable traps</span></small></span></label></div>
+   <div class="muted" style="font-size:12.5px">Community strings act as passwords: EOSView does not show them. Use read-only unless a tool really needs to write.</div>`,
+   ()=>{const communities=[...document.querySelectorAll("#cl .cr")].map(r=>r.dataset.id!=null?{id:+r.dataset.id}:{name:r.querySelector(".cn").value,access:r.querySelector(".ca").value}).filter(x=>x.id!=null||x.name);
+     const hosts=[...document.querySelectorAll("#hl .hr")].map(r=>r.dataset.id!=null?{id:+r.dataset.id}:{host:r.querySelector(".hh").value.trim(),vrf:r.querySelector("select").value,version:r.querySelector(".hv").value,community:r.querySelector(".hc").value}).filter(x=>x.id!=null||x.host);
+     let vrfs=[...document.querySelectorAll(".sv:checked")].map(x=>x.value);if(!n.vrfs.length&&vrfs.length===1&&vrfs[0]==="default")vrfs=[];
+     review("snmp",{contact:val("#sc"),location:val("#sl"),communities,hosts,vrfs,traps:$("#st").checked},"SNMP")});
+   const wire=()=>document.querySelectorAll("#cl [data-rx],#hl [data-rx]").forEach(b=>b.onclick=()=>b.closest(".lrow").remove());wire();
+   $("#cadd").onclick=()=>{$("#cl").insertAdjacentHTML("beforeend",crow({}));wire()};
+   $("#hadd").onclick=()=>{$("#hl").insertAdjacentHTML("beforeend",hrow({}));wire()}},
+ monitor(name){const c=D.data.config,m=name?(c.monitor||[]).find(x=>x.name===name):null,ports=D.data.ethPorts||[];
+   form(name?"Monitor session "+esc(name):"Add monitor session",`<div class="fgrid">
+   ${name?"":`<label>Session name<input id="mn" class="mono" placeholder="SPAN-1"></label>`}
+   <label>Source ports<input id="ms" class="mono" value="${m?esc(m.sources.join(", ")):""}" placeholder="Et1-4, Et10"></label>
+   <label>Direction<select id="md">${["both","rx","tx"].map(v=>`<option ${m&&m.direction===v?"selected":""}>${v}</option>`).join("")}</select></label>
+   <label>Filter: IP access list (optional) <a href="#" id="maedit" style="float:right;font-size:12px">Manage access lists…</a><select id="ma"><option value="">none</option>${(c.acls||[]).map(a=>`<option ${m&&m.acl===a?"selected":""}>${esc(a)}</option>`).join("")}</select></label>
+   <label>Destination port (the analyzer)<select id="mdst">${ports.map(p=>`<option ${m&&m.dest.includes(p)?"selected":""}>${esc(p)}</option>`).join("")}</select></label></div>
+   <div class="note warn" style="font-size:12.5px">The destination port only sends the copied traffic: it stops being a normal switch port while the session exists. Mirroring many busy ports to one port drops what does not fit.</div>`,
+   ()=>review("monitor",{name:name||val("#mn"),sources:val("#ms"),direction:$("#md").value,acl:$("#ma").value,dest:$("#mdst").value},"Monitor session"));
+   $("#maedit").onclick=e=>{e.preventDefault();closeModal();sbShow("acls",true)}},
+ mtu(){const m=D.data.config.mtu||{};form("MTU",`<label>Default L3 MTU for routed ports and VLAN interfaces (68-9214, empty = EOS default 1500)<input id="fl3" class="mono" inputmode="numeric" value="${m.l3||""}" placeholder="1500"></label>
+   <div class="note" style="font-size:12.5px">A port's own <span class="mono">mtu</span> (routed port) or <span class="mono">l2 mtu</span> (largest frame, where supported) is set on the Interface Config page and wins over this default.</div>`,
+   ()=>review("mtu",{l3:val("#fl3")},"MTU"))},
+ stp(){const s=D.data.config.stp;form("Spanning tree",`<div class="fgrid"><label>Mode<select id="fm">${["mstp","rstp","rapid-pvst","none"].map(m=>`<option ${m===s.mode?"selected":""}>${m}</option>`).join("")}</select></label>
+   <label>Bridge priority<select id="fp"><option value="">default (32768)</option>${Array.from({length:16},(_,i)=>i*4096).map(v=>`<option ${v===s.priority?"selected":""}>${v}</option>`).join("")}</select></label></div>
+   <div class="opts"><label class="chk"><input type="checkbox" id="fb" ${s.bpduguard?"checked":""}><span><b>BPDU guard on edge ports</b><small>shut an edge (portfast) port that receives a spanning-tree packet</small></span></label></div>
+   <div class="note warn" style="font-size:12.5px">Changing the mode or the root bridge recalculates the tree: traffic can stop for a few seconds. <b>none</b> turns loop protection off.</div>`,
+   ()=>review("stp",{mode:$("#fm").value,priority:$("#fp").value,bpduguard:$("#fb").checked},"Spanning tree"))}};
+function userForm(name){const c=D.data.config,u=c.users.find(x=>x.name===name)||{privilege:1,role:"network-operator"};
+  form(name?"Edit user "+esc(name):"Add user",`<div class="fgrid"><label>User name<input id="un" class="mono" value="${esc(name||"")}" ${name?"disabled":""}></label>
+    <label>Access<select id="ua"><option value="15|network-admin" ${u.privilege>=15?"selected":""}>Administrator (privilege 15, network-admin)</option><option value="1|network-operator" ${u.privilege<15?"selected":""}>Read-only (privilege 1, network-operator)</option></select></label>
+    <label>${name?"New password (empty: keep the current one)":"Password"}<input id="up" type="password" autocomplete="new-password"></label>
+    <label>Repeat the password<input id="up2" type="password" autocomplete="new-password"></label></div>
+    <div class="muted" style="font-size:12px">8 or more characters, no spaces. Sent to the switch only as a SHA-512 hash.</div>`,
+   ()=>{const pw=$("#up").value;if(pw!==$("#up2").value)throw new Error("The passwords do not match");const [p,r]=$("#ua").value.split("|");
+     review("user",{name:name||val("#un"),privilege:+p,role:r,password:pw},(name?"Edit user ":"Add user ")+(name||val("#un")))})}
+
+async function review(section,data,title){
+  modal(`<h3>${esc(title)}</h3><div class="muted">Asking the switch for the diff (configuration session, nothing is applied)…</div>`);
+  let r;try{r=await post("/api/system/preview",{section,data})}catch(e){return modal(`<h3>${esc(title)}</h3><div class="err">${esc(e.message)}</div><div class="mbtns"><button class="btn" data-close>Close</button></div>`)}
+  modal(`<h3>${esc(title)}</h3><div class="muted" style="font-size:12.5px">Diff computed by the switch. With a rollback timer the change is committed in a configuration session: if you do not press <b>Confirm</b> in time, EOS restores the previous configuration by itself.</div>
+    <div class="diff mono">${diffHtml(r.diff||"")}</div>
+    <label style="display:flex;gap:8px;align-items:center;flex-direction:row">Automatic rollback after <select id="am"><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="0">No rollback: apply at once</option></select></label>
+    <div class="err" id="aerr"></div><div class="mbtns"><button class="btn" data-close>Back</button><button class="btn primary" id="aok">Apply with rollback timer</button></div>`);
+  $("#am").onchange=()=>{$("#aok").textContent=$("#am").value==="0"?"Apply now (no rollback)":"Apply with rollback timer"};
+  $("#aok").onclick=async()=>{if($("#am").value==="0"&&!confirm("Apply without an automatic rollback?"))return;$("#aok").disabled=true;
+    try{await post("/api/system/apply",{section,data,minutes:+$("#am").value});closeModal();load()}catch(e){$("#aerr").textContent=e.message;$("#aok").disabled=false}}}
+load();
+/*__NAV__*/
+document.addEventListener("pgsaved",()=>load());
+/*__BTNHELP__*/
+</script>
+</body>
+</html>

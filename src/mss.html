@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MSS · EOSView</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f8f9fb; --text:#1b1f24; --muted:#5f6b7a; --line:#dde1e6;
+  --accent:#2563eb; --accent-weak:#dbe6fd; --danger:#c62828; --ok:#1f9d55; --warn:#d97706;
+  --chassis:#2a2e33; --chassis2:#1f2226; --chassis-line:#3b4047; --silk:#c9ced6;
+  --p-up:#22c55e; --p-down:#4b5563; --p-admin:#f59e0b; --p-err:#ef4444; --p-sel:#60a5fa;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  --fp-bg1:#f3f3f5; --fp-bg2:#e7e7eb; --fp-line:#c8c8ce; --fp-tile:#ffffff; --fp-tile-line:#d2d2d8; --fp-label:#52525b; --fp-muted:#a1a1aa;
+  --fp-model:#1e3a8a; --fp-up:#5cb85c; --fp-down:#a8adb5; --fp-sel-bg:#e8f0fe;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+    --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+  --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+/* page change: the header stays in place, only the content fades (browsers with
+   cross-document view transitions; others just load the page) */
+@view-transition{navigation:auto}
+header{view-transition-name:pghdr}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0}
+header .meta{color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:6px;cursor:pointer;text-decoration:none;color:inherit;font-size:14px}
+.btn:hover{background:var(--panel2)}
+main{padding:16px 20px;display:flex;flex-direction:column;gap:16px;max-width:1500px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.card>h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0;padding:12px 16px 4px;display:flex;align-items:center;gap:10px}
+.card .body{padding:8px 16px 14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:120px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel2);font-weight:600;color:var(--muted);font-size:12px;position:sticky;top:0;cursor:pointer;user-select:none;white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--accent-weak)}
+.wrap{overflow-x:auto}
+.fs{display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;background:var(--accent-weak);color:var(--accent);margin:1px 4px 1px 0;cursor:pointer;border:0}
+.fs.v{background:var(--panel2);color:var(--text);cursor:default;border:1px solid var(--line)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.muted{color:var(--muted)}
+.note{padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.note.warn{border-color:var(--warn)}
+.note.err{border-color:var(--danger);color:var(--danger)}
+input.q{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);width:min(360px,100%)}
+pre{margin:0;font-size:12px;white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px;max-height:480px;overflow:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);opacity:.55;vertical-align:middle;margin-left:6px}
+.hidden{display:none!important}
+.btn.sm{padding:2px 9px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}
+.btn.del{color:var(--danger)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.note.pend{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--panel))}
+.note.draft{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:30;padding:40px 16px;overflow:auto}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);width:min(760px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.mcard h3{margin:0;font-size:17px}
+.mcard label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.mcard label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:13px}
+.mcard .opts{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.mcard .opts label.chk{align-items:flex-start}.mcard .opts input{margin-top:3px;flex:none}
+.mcard .opts label.chk>span{display:flex;flex-direction:column;gap:1px}
+.mcard .opts label.chk.off{opacity:.5;cursor:not-allowed}
+.mcard .opts small{color:var(--muted);font-size:12px;font-weight:400}
+.mcard input:not([type=checkbox]),.mcard select,.mcard textarea{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:13px}
+.mcard textarea{width:100%;box-sizing:border-box;resize:vertical}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;grid-column:1/-1}
+.mbtns{display:flex;justify-content:flex-end;gap:8px}
+.err{color:var(--danger);font-size:13px;min-height:1px}
+.diff{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;max-height:420px;overflow:auto;white-space:pre}
+.diff .add{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.diff .del{background:color-mix(in srgb,var(--danger) 18%,transparent)}
+@media (max-width:640px){.fgrid,.fgrid2{grid-template-columns:1fr}}
+@media (max-width:700px){header,main{padding-left:16px;padding-right:16px}}
+.chg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;font:600 10.5px system-ui;vertical-align:1px}
+.chg.new{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.chg.changed{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.chg.removed{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+tr.rm td{opacity:.55;text-decoration:line-through}tr.rm td .chg{text-decoration:none;opacity:1}
+.tip{position:fixed;pointer-events:none;background:#111827;color:#f3f4f6;font-size:12.5px;line-height:1.5;padding:9px 12px;border-radius:6px;z-index:60;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:520px;white-space:normal;overflow-wrap:anywhere}
+.tip p{margin:0 0 6px}.tip b{color:#fff}.tip .mono{color:#e5e7eb}.tip.hidden{display:none}
+.helpon .ht{text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:help}
+#helpBtn.on{border-color:var(--accent,#2563eb)}
+.wzsteps{display:flex;gap:6px;flex-wrap:wrap}
+.wzsteps span{padding:3px 10px;border-radius:12px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.wzsteps span.on{border-color:var(--accent);color:var(--accent);font-weight:600}.wzsteps span.done{color:var(--ok)}
+.wzq{font-weight:600;font-size:14.5px;margin-top:4px}
+.wzcol{display:flex;flex-direction:column;gap:8px}.wzrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.wzside{display:flex;flex-direction:column}
+.mcard label.wzopt{flex-direction:row;align-items:flex-start;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--text);font-size:13px}
+.mcard label.wzopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.wzopt>span{display:flex;flex-direction:column;gap:2px}.wzopt small{color:var(--muted);font-size:12px;font-weight:400}.wzopt input{margin-top:3px;flex:none}
+.wzhint{display:block;font-size:12px;margin-top:3px}
+.wzsum{font-size:14px;line-height:1.55}
+.wzcfg{margin-top:6px;background:var(--panel2);padding:10px;border-radius:6px;max-height:300px;overflow:auto}
+.wzcta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-color:var(--accent)}
+.mcard{position:relative}
+.wzi{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;margin-left:4px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font:700 11px system-ui;cursor:pointer;vertical-align:1px}
+.wzi:hover{border-color:var(--accent);color:var(--accent)}
+.wzi.wzil{width:auto;height:auto;border:0;background:none;border-radius:0;padding:0;color:var(--accent);font:500 12.5px system-ui;text-decoration:underline dotted;text-underline-offset:3px}
+.wzpop{position:absolute;z-index:5;width:min(440px,calc(100% - 24px));padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);font-size:12.5px;line-height:1.5;color:var(--text)}
+.wzpop.hidden{display:none}.wzpop p{margin:0 0 6px}.wzpop p:last-child{margin:0}.wzpop ul{margin:6px 0 0 18px;padding:0}
+.wzsteps{align-items:center}
+.mcard label:not(.chk)>span{display:inline-flex;align-items:center}
+.wzana{font-size:12.5px;margin-top:6px;display:flex;flex-direction:column;gap:4px;line-height:1.45}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="host">MSS</h1>
+  <div class="meta"><span>Multi-Domain Segmentation Services</span><span id="model"></span><span id="eos"></span><span id="pgv"></span></div>
+  <div class="spacer"></div>
+  <span class="meta" id="upd"></span>
+  <button class="btn" id="refresh" type="button" title="Read the policies and counters now">Refresh</button>
+  <button class="btn" id="helpBtn" type="button" data-menu title="Show an explanation when hovering over the card titles">Help: on</button>
+  <button class="btn" id="theme" type="button" data-menu>Theme</button>
+</header>
+<div id="tip" class="tip hidden"></div>
+<div id="modal" class="modal hidden"></div>
+<main id="main"><div class="note muted">Loading…</div></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+try{const t=localStorage.getItem("eosview-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+$("#theme").onclick=()=>{const r=document.documentElement,cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  r.dataset.theme=cur==="dark"?"light":"dark";try{localStorage.setItem("eosview-theme",r.dataset.theme)}catch(e){}};
+const M={draft:null,edits:[],data:null,prev:null,prevT:0,rate:{},q:"",sort:"order",dir:1,timer:null,t:0};
+const ACT={forward:["var(--ok)","forward"],drop:["var(--danger)","drop"],redirect:["var(--warn)","redirect"]};
+function num(n){return n==null?"–":n.toLocaleString("en-US")}
+/* up to 999,999 the full number; above that 1.23 M / 4.56 B, the exact value on hover */
+function numC(n){if(n==null)return"–";if(n<1e6)return num(n);const [d,u]=n>=1e9?[1e9,"B"]:[1e6,"M"],v=n/d;
+  return `<span title="${num(n)}">${v<10?v.toFixed(2):v<100?v.toFixed(1):Math.round(v)} ${u}</span>`}
+function bytes(b){if(b==null)return"–";const u=["B","KB","MB","GB","TB"];let i=0;while(b>=1024&&i<4){b/=1024;i++}return(i?b.toFixed(1):b)+" "+u[i]}
+function pps(r){if(r==null)return"";return r<1?r.toFixed(2)+" pps":r<100?r.toFixed(1)+" pps":r<1e4?Math.round(r).toLocaleString("en-US")+" pps":r<1e6?(r/1e3).toFixed(1)+" K pps":(r/1e6).toFixed(2)+" M pps"}
+async function load(force){
+  clearTimeout(M.timer);
+  let d;
+  try{const r=await fetch("/api/mss"+(force?"?refresh=1":""),{credentials:"same-origin"});
+    if(r.status===401){$("#main").innerHTML=`<div class="note warn">You are not signed in. <a href="/">Sign in on the Interface Config page</a>, then reload this page.</div>`;return}
+    d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status))}
+  catch(e){$("#main").innerHTML=`<div class="note err">Could not read the traffic policies: ${esc(e.message)}</div>`;M.timer=setTimeout(load,15000);return}
+  $("#host").textContent=(d.hostname||"switch")+" · MSS";document.title=(d.hostname||"")+" · MSS";
+  $("#model").textContent=d.model||"";$("#eos").textContent=d.eos?"EOS "+d.eos:"";
+  if(!d.supported){$("#main").innerHTML=`<div class="note warn"><b>This switch does not support MSS.</b> ${esc(d.why)}.${/needs EOS/i.test(d.why||"")?" "+pgUpLink():""}</div>`;return}
+  const now=Date.now();
+  if(M.data&&M.prevT){const dt=(now-M.prevT)/1000;M.rate={};
+    for(const p of d.policies)for(const r of p.rules){const o=findRuleData(M.data,p.name,r.name);
+      if(o&&o.counter&&r.counter&&dt>0){const dp=r.counter.packets-o.counter.packets;M.rate[p.name+"/"+r.name]=dp>=0?dp/dt:null}}}
+  M.data=d;M.prevT=now;M.t=now;render();
+  const iv=Math.max(5,d.pollInterval||10);if(d.pollInterval!==0)M.timer=setTimeout(load,iv*1000);
+}
+function findRuleData(d,pn,rn){const p=d.policies.find(x=>x.name===pn);return p&&p.rules.find(x=>x.name===rn)}
+function chips(list,d){if(!list.length)return'<span class="muted">any</span>';
+  return list.map(x=>x.fieldSet?`<button class="fs" data-fs="${esc(x.fieldSet)}" title="${esc(fsTitle(d,x.fieldSet))}">${esc(x.fieldSet)}</button>`:`<span class="fs v mono">${esc(x.value)}</span>`).join("")}
+/* "10.1.0.0/24 10.2.0.0/24" on one line = two prefixes; "source controller" stays one entry */
+function fsEntries(list){return list.flatMap(e=>{const t=e.split(/\s+/);return t.every(x=>/^[0-9a-fA-F:.]+(\/\d+)?$/.test(x))?t:[e]})}
+/* CloudVision wording: a field-set is a "static group" (prefix sets) or a "service" group */
+const GT={"ipv4 prefix":"IPv4 addresses","ipv6 prefix":"IPv6 addresses","service":"Services"};
+const gType=t=>GT[t]||t;
+function fsTitle(d,n){const f=d.fieldSets.find(x=>x.name===n);return f?gType(f.type)+": "+fsEntries(f.entries).join(", "):"group not found in the configuration"}
+function actionCell(r){const a=ACT[r.action]||ACT.forward;
+  const extra=r.actions.filter(x=>!/^count\b/.test(x)).join("; ");
+  return `<span title="${esc(r.actions.join("\n")||"no actions: forward")}"><span class="dot" style="background:${a[0]}"></span>${a[1]}${r.monitor?" + monitor":""}</span>`+(r.action==="redirect"&&extra?`<div class="muted mono" style="font-size:11.5px">${esc(extra.replace(/^redirect /,""))}${r.nhResolved===false?` <span style="color:var(--danger);font-family:inherit" title="The switch cannot resolve the next hop (no ARP / route to it in this VRF): matching packets are not redirected">⚠ next hop not resolved</span>`:""}</div>`:"")}
+function render(){
+  const E=canEdit();
+  const d=shownData(),rows=[];let order=0;
+  for(const p of d.policies)for(const r of p.rules)rows.push({p,r,order:order++,key:p.name+"/"+r.name});
+  const totalPk=rows.reduce((a,x)=>a+(x.r.counter?x.r.counter.packets:0),0);
+  const keep=rows.filter(x=>x.r.chg!=="removed"),drops=keep.filter(x=>x.r.action==="drop").length,redir=keep.filter(x=>x.r.action==="redirect").length;
+  const q=M.q.toLowerCase();
+  let vis=rows.filter(x=>!q||JSON.stringify([x.p.name,x.r]).toLowerCase().includes(q));
+  const sk={order:x=>x.order,name:x=>x.r.name.toLowerCase(),policy:x=>x.p.name.toLowerCase(),action:x=>x.r.action,
+    packets:x=>x.r.counter?x.r.counter.packets:-1,bytes:x=>x.r.counter?x.r.counter.bytes:-1,rate:x=>M.rate[x.key]??-1}[M.sort];
+  vis.sort((a,b)=>{const A=sk(a),B=sk(b);return(A<B?-1:A>B?1:0)*M.dir});
+  const maxPk=Math.max(1,...rows.map(x=>x.r.counter?x.r.counter.packets:0));
+  const th=(k,t,cls="")=>`<th class="${cls}" data-s="${k}" title="Sort">${t}${M.sort===k?(M.dir>0?" ▲":" ▼"):""}</th>`;
+  const binds=[...d.bindings.map(b=>({vrf:b.vrf,where:"VRF "+b.vrf,policy:b.policy,how:b.direction+(b.options?" · "+b.options:"")})),
+    ...d.policies.filter(p=>p.interfaces.length).map(p=>({where:p.interfaces.length>6?p.interfaces.length+" interfaces":p.interfaces.join(", "),title:p.interfaces.join(", "),policy:p.name,how:"input · applied"}))];
+  $("#main").innerHTML=`
+  <div class="stats">
+    <div class="stat"><b>${d.policies.filter(p=>p.chg!=="removed").length}</b><span>policies</span></div>
+    <div class="stat"><b>${keep.length}</b><span>rules</span></div>
+    <div class="stat"><b>${d.fieldSets.filter(f=>f.chg!=="removed").length}</b><span>static groups</span></div>
+    <div class="stat"><b style="color:var(--danger)">${drops}</b><span>drop rules</span></div>
+    <div class="stat"><b style="color:var(--warn)">${redir}</b><span>redirect rules</span></div>
+    <div class="stat"><b>${numC(totalPk)}</b><span>packets matched</span></div>
+  </div>
+  ${introCard()}
+  ${errNote()}
+  ${editBar(d)}
+  ${strataNote(d)}
+  ${E&&!M.data.pending?`<div class="note wzcta"><span><b>New to MSS?</b> <span class="muted" style="font-size:13px">Answer a few simple questions (which addresses, what to do with the traffic, in which network) and EOSView builds the rule for you.</span></span><button class="btn primary" id="wzGo">Create a rule step by step</button></div>`:""}
+  ${d.statusAvailable?"":`<div class="note warn">This switch did not answer <span class="mono">show traffic-policy interface</span>, so counters and applied interfaces are not shown.</div>`}
+  <section class="card"><h2>${ht("Policies","policy")}</h2><div class="wrap"><table><thead><tr><th>Name</th><th>Description</th><th>Rules</th><th>Applied to</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${d.policies.map(p=>{const at=[...d.bindings.filter(b=>b.policy===p.name).map(b=>"VRF "+b.vrf),...(p.interfaces.length?[p.interfaces.length>6?p.interfaces.length+" interfaces":p.interfaces.join(", ")]:[])];
+      return `<tr${chgCls(p.chg)}><td class="mono">${esc(p.name)}${chgTag(p.chg)}</td><td class="muted">${esc(/^#policy-id=/.test(p.description||"")?"":p.description||"")}</td><td>${p.rules.length}</td><td class="muted" style="font-size:12px">${at.length?esc(at.join(", ")):'<span style="color:var(--warn)">not applied: has no effect</span>'}</td>${E?`<td style="white-space:nowrap">${p.chg!=="removed"?`<button class="btn sm" data-av="${esc(p.name)}">Apply to VRF…</button> <button class="btn sm" data-ep="${esc(p.name)}" title="Edit the description">Edit</button> <button class="btn sm del" data-dp="${esc(p.name)}" title="Remove the policy and its rules">✕</button>`:""}</td>`:""}</tr>`}).join("")||`<tr><td colspan="4" class="muted">No policies</td></tr>`}
+  ${addRow(E?`<button class="btn sm" id="addPol">+ Add policy</button>`:"",5)}</tbody></table></div></section>
+  <section class="card"><h2>${ht("Rules","rule")} ${E?`<button class="btn sm" id="editText">Edit as text</button> <button class="btn sm" id="clrCnt" title="Reset the hit counters of all rules to 0 (clear traffic-policy counters). The configuration does not change.">Clear counters</button>`:""}<span style="flex:1"></span><span class="legend" style="text-transform:none;letter-spacing:0"><span><span class="dot" style="background:var(--ok)"></span>forward</span><span><span class="dot" style="background:var(--danger)"></span>drop</span><span><span class="dot" style="background:var(--warn)"></span>redirect</span></span></h2>
+    <div class="body"><input class="q" id="q" placeholder="Filter by rule, policy, group, address…" value="${esc(M.q)}"></div>
+    <div class="wrap"><table><thead><tr>${th("order","#")}${th("name","Rule")}${th("policy","Policy")}<th>Source</th><th>Destination</th><th>Services</th><th>Other match</th>${th("action","Action")}${th("packets","Packets","r")}${th("bytes","Bytes","r")}${th("rate","Rate","r")}${E?"<th></th>":""}</tr></thead><tbody>
+    ${vis.map(x=>{const r=x.r,c=r.counter,rt=M.rate[x.key];return `<tr${chgCls(r.chg)}><td class="muted">${x.order+1}</td><td><span class="mono">${esc(r.name)}</span>${chgTag(r.chg)}${/-reverse$/.test(r.name)?' <span class="muted" title="Return direction of '+esc(r.name.replace(/-reverse$/,""))+'">↩</span>':""}<div class="muted" style="font-size:11.5px">${esc(r.family)}${r.description?" · "+esc(r.description):""}</div></td><td>${esc(x.p.name)}</td>
+      <td>${chips(r.source,d)}</td><td>${chips(r.destination,d)}</td><td>${chips(r.service,d)}</td><td class="muted" style="font-size:12px">${esc(r.match.join("; "))}</td>
+      <td style="white-space:nowrap">${actionCell(r)}</td><td class="r">${c?numC(c.packets)+`<span class="bar" style="width:${Math.round(c.packets/maxPk*40)}px"></span>`:'<span class="muted" title="No counter: add the count action to this rule to see hits">–</span>'}</td><td class="r">${c?bytes(c.bytes):"–"}</td><td class="r">${pps(rt)}</td>${E&&r.chg==="removed"?"<td></td>":""}${E&&r.chg!=="removed"?`<td style="white-space:nowrap"><button class="btn sm" data-p="${esc(x.p.name)}" data-er="${esc(r.name)}" title="Edit">Edit</button> ${DEFAULT_RULES.includes(r.name)?"":`<button class="btn sm del" data-p="${esc(x.p.name)}" data-dr="${esc(r.name)}" title="Remove">✕</button>`}</td>`:""}</tr>`}).join("")||`<tr><td colspan="12" class="muted">${rows.length?"No rule matches the filter":"No traffic policies are configured on this switch"}</td></tr>`}
+    ${addRow(E?`<button class="btn sm" id="addRule">+ Add rule</button> <button class="btn sm" id="wzGo2">+ Rule step by step</button>`:"",12)}</tbody></table></div>
+    <div class="body muted" style="font-size:12px">Rules are evaluated top to bottom inside each policy; the first match wins. Rate = packets per second since the previous refresh.</div>
+  </section>
+  <section class="card"><h2>${ht("Static Groups","group")}</h2><div class="body muted" style="font-size:12px;padding-bottom:0">Named lists of IP addresses / prefixes (or services) used as Source, Destination or Services in rules. In the EOS configuration these are <span class="mono">field-set</span>s.</div><div class="wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Members</th><th>Used by</th>${E?"<th></th>":""}</tr></thead><tbody>
+    ${d.fieldSets.map(f=>{const used=rows.filter(x=>[...x.r.source,...x.r.destination,...x.r.service].some(v=>v.fieldSet===f.name)).map(x=>x.r.name);
+      return `<tr id="fs-${esc(f.name)}"${chgCls(f.chg)}><td class="mono">${esc(f.name)}${chgTag(f.chg)}</td><td>${esc(gType(f.type))}</td><td>${(()=>{const fe=fsEntries(f.entries).filter(e=>!/^source\s/.test(e)),live=(M.data.fsLive||{})[f.name]||[];
+        if(fe.length)return fe.map(e=>`<span class="fs v mono">${esc(e)}</span>`).join("");
+        if(live.length)return live.slice(0,200).map(e=>`<span class="fs v mono">${esc(e)}</span>`).join("")+(live.length>200?` <span class="muted">+${live.length-200} more</span>`:"")+` <span class="muted" style="font-size:11.5px" title="Read from show traffic-policy field-set: filled by ${/source controller/.test(f.entries.join(" "))?"the controller":"the switch"}, not in the running-config">(live${/source controller/.test(f.entries.join(" "))?", from the controller":""})</span>`;
+        return '<span class="muted">empty</span>'})()}</td><td class="muted" style="font-size:12px">${used.length?esc(used.join(", ")):"not used"}</td>${E&&f.chg==="removed"?"<td></td>":""}${E&&f.chg!=="removed"?`<td style="white-space:nowrap"><button class="btn sm" data-ef="${esc(f.name)}">Edit</button> <button class="btn sm del" data-df="${esc(f.name)}" title="Remove">✕</button></td>`:""}</tr>`}).join("")||`<tr><td colspan="4" class="muted">No static groups</td></tr>`}
+  ${addRow(E?`<button class="btn sm" id="addFs">+ Add static group</button>`:"",5)}</tbody></table></div></section>
+  <section class="card"><h2>${ht("Where policies are applied","vrf")}</h2><div class="wrap"><table><thead><tr><th>Applied to</th><th>Policy</th><th>Direction</th></tr></thead><tbody>
+    ${binds.map(b=>`<tr><td title="${esc(b.title||"")}">${esc(b.where)}</td><td>${esc(b.policy)}</td><td>${esc(b.how)}${E&&b.vrf?` <button class="btn sm del" data-uv="${esc(b.vrf)}" title="Detach the policy from this VRF">✕</button>`:""}</td></tr>`).join("")||`<tr><td colspan="3" class="muted">Not applied to any VRF or interface</td></tr>`}
+  </tbody></table></div></section>
+  ${ovrCard()}
+  ${d.other.length?`<section class="card"><h2>${ht("Other settings","other")}</h2><div class="body"><pre class="mono">${esc(d.other.join("\n"))}</pre></div></section>`:""}
+  <section class="card"><h2>Configuration</h2><div class="body"><details><summary style="cursor:pointer">show running-config section traffic-policies</summary><pre class="mono" style="margin-top:8px">${esc(d.raw||"(empty)")}</pre></details>
+    <div class="muted" style="font-size:12px;margin-top:8px">${(d.privilege||0)>=15?"Changes show up in the tables at once, marked new / changed / will be removed; Apply to switch shows the diff computed by the switch and applies everything together with an automatic rollback timer.":"Read-only: changing traffic policies needs privilege 15."}</div></div></section>`;
+  wireEdit();
+  const qi=$("#q");qi.oninput=()=>{M.q=qi.value;const pos=qi.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
+  document.querySelectorAll("th[data-s]").forEach(t=>t.onclick=()=>{const k=t.dataset.s;M.dir=M.sort===k?-M.dir:(k==="packets"||k==="bytes"||k==="rate"?-1:1);M.sort=k;render()});
+  document.querySelectorAll("button.fs[data-fs]").forEach(b=>b.onclick=()=>{const row=document.getElementById("fs-"+b.dataset.fs);if(!row)return;
+    document.querySelectorAll("tr.hl").forEach(r=>r.classList.remove("hl"));row.classList.add("hl");row.scrollIntoView({behavior:"smooth",block:"center"})});
+  updAgo();
+}
+/* ---------------- editing (privilege 15) ----------------
+   Edits change a draft copy of 'show running-config section traffic-policies'. Nothing
+   reaches the switch until "Review and apply": EOS computes the diff in a throw-away
+   configuration session, then the change is committed with a timer and rolled back by
+   EOS unless it is confirmed. */
+const IND="   ";
+/* every policy ends with these two rules: EOS programs them, they cannot be removed or
+   moved, only their actions change (e.g. drop for an allow-list policy) */
+const DEFAULT_RULES=["ipv4-all-default","ipv6-all-default"];
+/* Strata platforms (720*, 722XPM, 7010TX, 7050X3, 755/758): IPv4 rules only; actions count,
+   drop, mirror, named counter, redirect next-hop (no log) - Arista traffic-policy TOI */
+const strata=()=>!!(M.data&&M.data.strata);
+const isBang=l=>{const t=l.trim();return t===""||t==="!"};
+const ind=l=>l.length-l.replace(/^ +/,"").length;
+function blockEnd(L,i){const base=ind(L[i]);let j=i+1;
+  while(j<L.length){if(isBang(L[j])){let k=j;while(k<L.length&&isBang(L[k]))k++;if(k<L.length&&ind(L[k])>base){j=k;continue}break}
+    if(ind(L[j])<=base)break;j++}
+  return j}
+function draftLines(){const t=M.draft!=null?M.draft:(M.data.raw||"");let L=t.replace(/\r/g,"").split("\n").filter(l=>l.trim()!=="end");
+  while(L.length&&L[L.length-1].trim()==="")L.pop();if(!L.some(l=>l.trim()==="traffic-policies"&&ind(l)===0))L.unshift("traffic-policies");return L}
+function setDraft(L,what){M.draft=L.join("\n")+"\n";M.edits.push(what);render();refreshView()}
+/* Unapplied changes are shown in the tables right away: the switch-side parser reads the
+   edited text (nothing is configured); counters come from the live data. */
+async function refreshView(){const t=M.draft;if(t==null)return;
+  try{const v=await post("/api/mss/parse",{text:t});if(M.draft===t){M.view=v;M.viewFor=t;render()}}catch(e){}}
+function shownData(){
+  const live=M.data;if(M.draft==null||!M.view||M.viewFor!==M.draft)return live;
+  const v=JSON.parse(JSON.stringify(M.view)),key=o=>JSON.stringify(Object.assign({},o,{counter:null,interfaces:null,source:null,vni:null,rules:null}));
+  const lp=new Map(live.policies.map(p=>[p.name,p]));
+  for(const p of v.policies){const o=lp.get(p.name);p.interfaces=o?o.interfaces:[];p.chg=!o?"new":key(o)!==key(p)?"changed":"";
+    const lr=new Map((o?o.rules:[]).map(r=>[r.name,r]));
+    for(const r of p.rules){const q=lr.get(r.name);r.counter=q?q.counter:null;r.chg=!q?"new":key(q)!==key(r)?"changed":""}
+    if(o)for(const q of o.rules)if(!p.rules.some(r=>r.name===q.name))p.rules.push(Object.assign({},q,{chg:"removed"}))}
+  for(const o of live.policies)if(!v.policies.some(p=>p.name===o.name))v.policies.push(Object.assign({},o,{chg:"removed",rules:o.rules.map(r=>Object.assign({},r,{chg:"removed"}))}));
+  const lf=new Map(live.fieldSets.map(f=>[f.name,f]));
+  for(const f of v.fieldSets){const o=lf.get(f.name);f.chg=!o?"new":JSON.stringify(o.entries)!==JSON.stringify(f.entries)?"changed":""}
+  for(const o of live.fieldSets)if(!v.fieldSets.some(f=>f.name===o.name))v.fieldSets.push(Object.assign({},o,{chg:"removed"}));
+  return Object.assign({},live,{policies:v.policies,fieldSets:v.fieldSets,bindings:v.bindings,other:v.other,raw:live.raw,statusAvailable:live.statusAvailable})}
+const chgTag=c=>c?`<span class="chg ${c}">${c==="new"?"new":c==="changed"?"changed":"will be removed"}</span>`:"";
+const chgCls=c=>c==="removed"?' class="rm"':"";
+function findTop(L,pred){for(let i=0;i<L.length;i++){if(ind(L[i])===3&&pred(L[i].trim().split(/\s+/)))return i}return -1}
+function findPolicy(L,name){return findTop(L,w=>w[0]==="traffic-policy"&&w.length===2&&w[1]===name)}
+function findFs(L,name){return findTop(L,w=>w[0]==="field-set"&&w[w.length-1]===name)}
+function findRule(L,p,rname){const e=blockEnd(L,p);for(let i=p+1;i<e;i++){const w=L[i].trim().split(/\s+/);if(ind(L[i])===6&&w[0]==="match"&&w[1]===rname)return i}return -1}
+function draftNames(){const L=draftLines(),fs=[],pol=[];
+  for(const l of L){if(ind(l)!==3)continue;const w=l.trim().split(/\s+/);
+    if(w[0]==="field-set")fs.push({name:w[w.length-1],type:w.slice(1,-1).join(" ")});
+    if(w[0]==="traffic-policy"&&w.length===2)pol.push(w[1])}
+  return {fs,pol}}
+function ruleNames(L,p){const out=[],e=blockEnd(L,p);for(let i=p+1;i<e;i++){const w=L[i].trim().split(/\s+/);if(ind(L[i])===6&&w[0]==="match")out.push(w[1])}return out}
+const NAME_RE=/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
+
+function modal(html){const m=$("#modal");m.innerHTML=`<div class="mcard">${html}</div>`;m.classList.remove("hidden");
+  m.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);return m}
+function closeModal(){$("#modal").classList.add("hidden");$("#modal").innerHTML=""}
+const val=s=>($(s)||{}).value!=null?$(s).value.trim():"";
+
+/* Services in the rule form, like the wizard: all traffic / one TCP port / one UDP port,
+   then the port; service field-sets; and a free-text line for anything else */
+function svcPick(cur,sfs){
+  const m=(cur||"").match(/^(tcp|udp) destination port (\d{1,5}(?:-\d{1,5})?)$/),isFs=/^service field-set /.test(cur||""),fsName=isFs?cur.split(/\s+/).pop():"";
+  const kind=!cur?"":m?m[1]:isFs?fsName:"__c";
+  return `<label>Services <select id="rvs" onchange="const v=this.value;document.getElementById('rvpL').style.display=(v==='tcp'||v==='udp')?'':'none';document.getElementById('rvc').style.display=v==='__c'?'':'none'">
+      <option value="" ${kind===""?"selected":""}>All traffic</option>
+      <option value="tcp" ${kind==="tcp"?"selected":""}>Only one TCP port</option>
+      <option value="udp" ${kind==="udp"?"selected":""}>Only one UDP port</option>
+      ${sfs.map(f=>`<option ${kind===f.name?"selected":""} value="${esc(f.name)}">service list: ${esc(f.name)}</option>`).join("")}
+      <option value="__c" ${kind==="__c"?"selected":""}>other (EOS syntax)…</option></select>
+    <input id="rvc" class="mono" style="${kind==="__c"?"":"display:none"}" value="${esc(kind==="__c"?cur:"")}" placeholder="tcp destination port 443"></label>
+    <label id="rvpL" style="${m?"":"display:none"}">Port (or range) <small class="muted" style="font-size:11px">443 HTTPS, 80 HTTP, 22 SSH, 3389 RDP</small><input id="rvp" class="mono" value="${esc(m?m[2]:"")}" placeholder="443"></label>`}
+/* --- rule form --- */
+function ruleForm(pname,rname){
+  const L=draftLines(),names=draftNames();let orig=null,keep=[],acts=[];
+  if(rname){const p=findPolicy(L,pname),i=findRule(L,p,rname);if(i<0)return alert("Rule not found in the draft");
+    const e=blockEnd(L,i),w=L[i].trim().split(/\s+/);orig={name:rname,family:w[2]||"ipv4",src:"",dst:"",svc:""};
+    for(let k=i+1;k<e;k++){if(isBang(L[k])||ind(L[k])!==9)continue;const t=L[k].trim(),ke=blockEnd(L,k);
+      if(t.startsWith("!!")){orig.desc=((orig.desc||"")+" "+t.slice(2).trim()).trim();continue}
+      if(t.startsWith("source prefix "))orig.src=t.slice(14);
+      else if(t.startsWith("destination prefix "))orig.dst=t.slice(19);
+      else if(t.startsWith("protocol "))orig.svc=t.slice(9);
+      else if(t==="actions")acts=L.slice(k+1,ke).filter(x=>!isBang(x)).map(x=>x.trim());
+      else keep.push(...L.slice(k,ke));
+      k=ke-1}}
+  const pfs=names.fs.filter(f=>/prefix/.test(f.type)),sfs=names.fs.filter(f=>f.type==="service");
+  const sel=(id,cur,list,anyTxt)=>{const isFs=/^(service )?field-set /.test(cur),fsName=isFs?cur.split(/\s+/).pop():"";
+    return `<select id="${id}s" onchange="this.nextElementSibling.style.display=this.value==='__c'?'':'none'">
+      <option value="">${anyTxt}</option>${list.map(f=>`<option ${fsName===f.name?"selected":""} value="${esc(f.name)}">${esc(f.name)} (${esc(f.type)})</option>`).join("")}
+      <option value="__c" ${cur&&!isFs?"selected":""}>custom…</option></select><input id="${id}c" class="mono" style="${cur&&!isFs?"":"display:none"}" value="${esc(cur&&!isFs?cur:"")}" placeholder="${id==="rv"?"tcp destination port 443":"10.1.0.0/24"}">`};
+  let action="forward",count=!rname,log=false,nh="",vrf="",countName="",otherActs=[];
+  for(const a of acts){const w=a.split(/\s+/);
+    if(w[0]==="count"){count=true;countName=w[1]||""}
+    else if(w[0]==="drop")action="drop";
+    else if(w[0]==="redirect"){action="redirect";const m=a.match(/next-hop\s+(\S+)(?:\s+vrf\s+(\S+))?/);if(m){nh=m[1];vrf=m[2]||""}else otherActs.push(a)}
+    else if(w[0]==="log")log=true;else otherActs.push(a)}
+  const P=pname?findPolicy(L,pname):-1,others=P>=0?ruleNames(L,P).filter(n=>n!==rname&&n!==rname+"-reverse"):[];
+  const hasRev=!!(rname&&P>=0&&findRule(L,P,rname+"-reverse")>=0);
+  const defIdx=others.findIndex(n=>/-all-default$/.test(n));
+  modal(`<h3>${rname?"Edit rule "+esc(rname):"Add rule"}</h3>
+   <div class="fgrid">
+    <label>Rule name<input id="rn" class="mono" value="${esc(rname||"")}" placeholder="IOT-TO-SERVER"></label>
+    <label>Policy<select id="rp" ${rname?"disabled":""}>${names.pol.map(p=>`<option ${p===pname?"selected":""}>${esc(p)}</option>`).join("")}<option value="__new">new policy…</option></select><input id="rpn" class="mono" style="display:none" placeholder="POLICY-NAME"></label>
+    <label>Description<input id="rdesc" value="${esc(orig&&orig.desc||"")}" placeholder="optional"></label>
+    <label>Family<select id="rf">${(()=>{const v6=orig&&orig.family==="ipv6";return `<option ${v6?"":"selected"}>ipv4</option>`+(strata()&&!v6?"":`<option ${v6?"selected":""}>ipv6</option>`)})()}</select>${strata()?'<small class="muted" style="font-size:11.5px">this platform matches IPv4 only</small>':""}</label>
+    <label title="Rules are checked from the top; the first rule that matches decides">Position <small style="font-size:11px">(first match wins)</small><select id="rpos">${rname?`<option value="">keep its place</option>`:""}${others.map((n,i)=>`<option value="${esc(n)}" ${!rname&&i===defIdx?"selected":""}>before ${esc(n)}</option>`).join("")}<option value="__end" ${!rname&&defIdx<0?"selected":""}>at the end</option></select></label>
+    <label>Source${sel("rs",orig?orig.src:"",pfs,"any")}</label>
+    <label>Destination${sel("rd",orig?orig.dst:"",pfs,"any")}</label>
+    ${svcPick(orig?orig.svc:"",sfs)}
+    <label>Action<select id="ra" onchange="document.getElementById('rr').style.display=this.value==='redirect'?'':'none'">${["forward","drop","redirect"].map(a=>`<option ${a===action?"selected":""}>${a}</option>`).join("")}</select></label>
+    <div id="rr" class="fgrid2" style="${action==="redirect"?"":"display:none"}"><label>Next-hop<input id="rnh" class="mono" value="${esc(nh)}" placeholder="10.0.0.1"></label><label>VRF (optional)<input id="rvrf" class="mono" value="${esc(vrf)}"></label></div>
+    <div class="opts">
+     <label class="chk"><input type="checkbox" id="rbi" ${hasRev?"checked":""}><span><b>Bidirectional</b><small>also match the return traffic: adds the rule <span class="mono">NAME-reverse</span> with source and destination swapped</small></span></label>
+     <label class="chk"><input type="checkbox" id="rcnt" ${count?"checked":""}><span><b>Count matches</b><small>needed for the counters on this page</small></span></label>
+     <label class="chk${strata()&&!log?" off":""}"><input type="checkbox" id="rlog" ${log?"checked":""} ${strata()&&!log?"disabled":""}><span><b>Log</b><small>${strata()?(log?"not supported on this platform: clear it":"not supported on this platform"):"write matching traffic to the switch log"}</small></span></label>
+    </div>
+   </div>
+   ${keep.length||otherActs.length?`<div class="muted" style="font-size:12px">Kept unchanged: <span class="mono">${esc([...keep.map(x=>x.trim()),...otherActs].join("; "))}</span></div>`:""}
+   <div class="err" id="rerr"></div>
+   <div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="rok">${rname?"Update changes":"Add to changes"}</button></div>`);
+  $("#rp").onchange=()=>{$("#rpn").style.display=$("#rp").value==="__new"?"":"none"};
+  if(!names.pol.length){$("#rp").value="__new";$("#rpn").style.display=""}
+  if(DEFAULT_RULES.includes(rname)){["#rn","#rf","#rpos","#rs","#rd","#rv","#rbi"].forEach(id=>{const e=$(id);if(e)e.disabled=true});
+    $("#rerr").insertAdjacentHTML("beforebegin",'<div class="muted" style="font-size:12px">A default rule always matches all remaining traffic and stays last: only its action can change (for example drop, for an allow-list policy).</div>')}
+  $("#rok").onclick=()=>{
+    const err=t=>{$("#rerr").textContent=t};
+    const n=val("#rn");if(!NAME_RE.test(n))return err("Rule name: letters, digits, - _ . : only");
+    let pol=rname?pname:($("#rp").value==="__new"?val("#rpn"):$("#rp").value);if(!NAME_RE.test(pol||""))return err("Choose or name a policy");
+    const pick=id=>{const s=$("#"+id+"s").value;return s==="__c"?val("#"+id+"c"):s?"field-set "+s:""};
+    const src=pick("rs"),dst=pick("rd"),svcSel=$("#rvs").value,svc=svcSel==="__c"?val("#rvc"):(svcSel==="tcp"||svcSel==="udp")?svcSel+" destination port "+val("#rvp"):svcSel?"service field-set "+svcSel:"";
+    if(svcSel==="tcp"||svcSel==="udp"){const m=val("#rvp").match(/^(\d{1,5})(?:-(\d{1,5}))?$/);
+      if(!m||+m[1]<1||+m[1]>65535||(m[2]&&(+m[2]>65535||+m[2]<=+m[1])))return err("Port: a number 1-65535, or a range like 8000-8100")}
+    if([src,dst,svc].some(x=>/[\n;]/.test(x)))return err("Invalid characters");
+    const a=$("#ra").value;if(a==="redirect"&&!/^[0-9a-fA-F:.]+$/.test(val("#rnh")))return err("Redirect needs a next-hop address");
+    const desc=val("#rdesc");if(/[\n\x00-\x1f]/.test(desc)||desc.length>200)return err("Description: one line, max 200 characters");
+    const bidi=$("#rbi").checked;if(bidi&&/-reverse$/.test(n))return err("A rule name ending in -reverse is reserved for return rules");
+    const L2=draftLines();let P2=findPolicy(L2,pol);
+    if(!rname&&P2>=0&&findRule(L2,P2,n)>=0)return err("A rule with this name already exists in "+pol);
+    const ruleBlock=(nm,s1,d1,v1)=>{const R=[IND+IND+"match "+nm+" "+$("#rf").value];if(desc)R.push(IND.repeat(3)+"!! "+desc);
+      if(s1)R.push(IND.repeat(3)+"source prefix "+s1);if(d1)R.push(IND.repeat(3)+"destination prefix "+d1);if(v1)R.push(IND.repeat(3)+"protocol "+v1);return R};
+    const B=ruleBlock(n,src,dst,svc);
+    B.push(...keep);
+    const A=[];if($("#rcnt").checked)A.push("count"+(countName?" "+countName:""));
+    if(a==="drop")A.push("drop");if(a==="redirect")A.push("redirect next-hop "+val("#rnh")+(val("#rvrf")?" vrf "+val("#rvrf"):""));
+    if($("#rlog")&&$("#rlog").checked)A.push("log");A.push(...otherActs);
+    const actBlock=A.length?[IND.repeat(3)+"!",IND.repeat(3)+"actions",...A.map(x=>IND.repeat(4)+x)]:[];
+    B.push(...actBlock);
+    if(bidi){   // return direction: swap source/destination; a service group gets a -reverse copy with swapped ports
+      let rsvc=svc;
+      if(/^service field-set /.test(svc)){const g=svc.split(/\s+/).pop();rsvc="service field-set "+g+"-reverse";ensureReverseService(L2,g)}
+      else if(svc)rsvc=swapPorts(svc);
+      B.push(IND+IND+"!",...ruleBlock(n+"-reverse",dst,src,rsvc),...keep,...actBlock)}
+    if(P2<0){L2.push(IND+"!",IND+"traffic-policy "+pol);P2=findPolicy(L2,pol)}
+    let at=-1;
+    if(rname){const r0=findRule(L2,P2,rname+"-reverse");if(r0>=0)L2.splice(r0,blockEnd(L2,r0)-r0);
+      const i=findRule(L2,P2,rname),e=blockEnd(L2,i);L2.splice(i,e-i);at=i}
+    const pos=$("#rpos").value;
+    if(pos&&pos!=="__end"){const j=findRule(L2,findPolicy(L2,pol),pos);if(j>=0)at=j}
+    else if(pos==="__end"||at<0)at=blockEnd(L2,findPolicy(L2,pol));
+    L2.splice(at,0,...B,IND+IND+"!");
+    closeModal();setDraft(L2,(rname?"Edit rule ":"Add rule ")+n+" ("+pol+")")};
+}
+function deleteRule(pname,rname){const L=draftLines(),P=findPolicy(L,pname),rv=findRule(L,P,rname+"-reverse")>=0;
+  if(!confirm("Remove rule "+rname+(rv?" and its return rule "+rname+"-reverse":"")+" from "+pname+" in the draft?"))return;
+  for(const nm of rv?[rname+"-reverse",rname]:[rname]){const i=findRule(L,findPolicy(L,pname),nm);if(i>=0)L.splice(i,blockEnd(L,i)-i)}
+  setDraft(L,"Delete rule "+rname+" ("+pname+")")}
+/* "protocol tcp source port 1-2 destination port 80" -> ports swapped (return traffic) */
+function swapPorts(t){const m=t.match(/^(.*?)source port (\S+) destination port (\S+)(.*)$/);return m?m[1]+"source port "+m[3]+" destination port "+m[2]+m[4]:t.replace(/destination port/,"source port")}
+function ensureReverseService(L,g){if(findFs(L,g+"-reverse")>=0)return;const i=findFs(L,g);if(i<0)return;
+  const ents=L.slice(i+1,blockEnd(L,i)).filter(x=>!isBang(x)).map(x=>x.trim());
+  L.splice(blockEnd(L,i),0,IND+"!",IND+"field-set service "+g+"-reverse",...ents.map(e=>IND+IND+swapPorts(e)))}
+/* --- apply a policy to a VRF: traffic-policies / vrf V / traffic-policy input P (one per VRF) --- */
+function vrfLine(L,v){return findTop(L,w=>w[0]==="vrf"&&w.length===2&&w[1]===v)}
+function setVrfPolicy(L,v,pol){let i=vrfLine(L,v);
+  if(i>=0){const e=blockEnd(L,i);for(let k=e-1;k>i;k--)if(/^traffic-policy\s/.test(L[k].trim()))L.splice(k,1);
+    if(pol)L.splice(i+1,0,IND+IND+"traffic-policy input "+pol+" physical");
+    else if(L.slice(i+1,blockEnd(L,i)).every(isBang))L.splice(i,blockEnd(L,i)-i)}
+  else if(pol){const at=findTop(L,w=>w[0]==="field-set"||w[0]==="traffic-policy");const B=[IND+"vrf "+v,IND+IND+"traffic-policy input "+pol+" physical",IND+"!"];
+    if(at>=0)L.splice(at,0,...B);else L.push(...B)}}
+function vrfForm(pol){
+  const vrfs=(M.data.vrfs&&M.data.vrfs.length?M.data.vrfs:["default"]),cur=new Map((shownData().bindings||[]).map(b=>[b.vrf,b.policy]));
+  const st=M.data.strata&&(!M.data.transforms||M.data.transformsNeedReload);
+  if(st)return modal(`<h3>Apply ${esc(pol)} to a VRF</h3><div>On this platform a policy can be applied to a VRF only after the
+    <span class="mono">${TRANSFORMS}</span> line is active, and it becomes active only after a reload:</div>
+    <ol style="margin:8px 0 0 18px;line-height:1.6">${M.data.transforms?"":"<li>Add the transforms line (button at the top of the page) and apply it on its own</li>"}<li>Save the configuration</li><li>Reload the switch (plan a maintenance window)</li><li>Come back and apply the policy to the VRF</li></ol>
+    <div class="mbtns"><button class="btn" data-close>Close</button></div>`);
+  modal(`<h3>Apply ${esc(pol)} to a VRF</h3>
+   <div class="fgrid"><label>VRF<select id="vv">${vrfs.map(v=>`<option value="${esc(v)}">${esc(v)}${cur.has(v)?" (now: "+esc(cur.get(v))+")":""}</option>`).join("")}</select></label></div>
+   <div class="muted" style="font-size:12px">The policy checks traffic entering the switch ports of this VRF. A VRF has one policy: one already applied there is replaced.</div>
+   <div class="err" id="verr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="vok">Add to changes</button></div>`);
+  $("#vok").onclick=()=>{const v=$("#vv").value;if(!NAME_RE.test(v))return $("#verr").textContent="Invalid VRF name";
+    const L=draftLines();setVrfPolicy(L,v,pol);closeModal();setDraft(L,"Apply "+pol+" to VRF "+v)}}
+function unbindVrf(v){if(!confirm("Detach the policy from VRF "+v+"? Its traffic is no longer checked."))return;
+  const L=draftLines();setVrfPolicy(L,v,null);setDraft(L,"Detach policy from VRF "+v)}
+/* --- policy form --- */
+function polDesc(L,P){const e=blockEnd(L,P);for(let i=P+1;i<e;i++)if(ind(L[i])===6&&/^description\s/.test(L[i].trim()))return i;return -1}
+function deletePolicy(name){
+  const L=draftLines(),P=findPolicy(L,name);if(P<0)return alert("Policy not found in the changes");
+  const vrfs=(shownData().bindings||[]).filter(b=>b.policy===name&&b.vrf).map(b=>b.vrf),n=(L.slice(P+1,blockEnd(L,P)).filter(x=>ind(x)===6&&/^match\s/.test(x.trim()))).length;
+  if(!confirm("Remove policy "+name+" with its "+n+" rule(s)?"+(vrfs.length?"\n\nIt is applied to VRF "+vrfs.join(", ")+": it is detached from it too, so that traffic is no longer checked.":"")))return;
+  for(const v of vrfs)setVrfPolicy(L,v,null);
+  const i=findPolicy(L,name);L.splice(i,blockEnd(L,i)-i);
+  setDraft(L,"Delete policy "+name)}
+function polForm(name){
+  if(name){const L=draftLines(),P=findPolicy(L,name);if(P<0)return alert("Policy not found in the changes");
+    const di=polDesc(L,P),cur=di>=0?L[di].trim().replace(/^description\s+/,""):"";
+    modal(`<h3>Edit policy ${esc(name)}</h3><div class="fgrid"><label>Description<input id="pd" value="${esc(cur)}" placeholder="optional"></label></div>
+     <div class="err" id="perr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="pok">Add to changes</button></div>`);
+    $("#pok").onclick=()=>{const d=val("#pd");if(/[\x00-\x1f]/.test(d)||d.length>200)return $("#perr").textContent="Description: one line, max 200 characters";
+      const L=draftLines(),P=findPolicy(L,name),di=polDesc(L,P);
+      if(di>=0){if(d)L[di]=IND+IND+"description "+d;else L.splice(di,1)}else if(d)L.splice(P+1,0,IND+IND+"description "+d);
+      closeModal();setDraft(L,"Edit policy "+name)};return}
+  modal(`<h3>Add policy</h3><div class="fgrid"><label>Name<input id="pn" class="mono" placeholder="CAMPUS-POLICY"></label><label>Description<input id="pd" placeholder="optional"></label></div>
+   <div class="muted" style="font-size:12px">A new policy does nothing until it is applied to a VRF (<span class="mono">vrf default / traffic-policy input NAME physical</span>), which you can do with "Apply to VRF…" in the Policies table.</div>
+   <div class="err" id="perr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="pok">Add to changes</button></div>`);
+  $("#pok").onclick=()=>{const n=val("#pn"),d=val("#pd"),err=x=>{$("#perr").textContent=x};
+    if(!NAME_RE.test(n))return err("Name: letters, digits, - _ . : only");if(/[\x00-\x1f]/.test(d)||d.length>200)return err("Description: one line, max 200 characters");
+    const L=draftLines();if(findPolicy(L,n)>=0)return err("A policy with this name already exists");
+    L.push(IND+"!",IND+"traffic-policy "+n);if(d)L.push(IND+IND+"description "+d);
+    closeModal();setDraft(L,"Add policy "+n)}}
+
+/* 10.0.0.5-10.0.0.20 -> the smallest list of prefixes covering exactly that range */
+function rangeToPrefixes(a,b){const n=x=>{const p=x.split(".").map(Number);return p.some(v=>v>255)?NaN:((p[0]*256+p[1])*256+p[2])*256+p[3]};
+  let s=n(a);const e=n(b);if(isNaN(s)||isNaN(e)||s>e)return null;const out=[],ip=v=>[v>>>24&255,v>>>16&255,v>>>8&255,v&255].join(".");
+  while(s<=e&&out.length<256){let bits=0;while(bits<32&&s%2**(bits+1)===0&&s+2**(bits+1)-1<=e)bits++;out.push(ip(s)+"/"+(32-bits));s+=2**bits}
+  return s<=e?null:out}
+/* addresses typed by a person -> field-set members (in place): ranges become prefixes,
+   a bare address gets /32 (/128). Returns an error text or "". */
+function normAddrs(ents){
+  for(let k=ents.length-1;k>=0;k--){const m=ents[k].match(/^(\d+\.\d+\.\d+\.\d+)\s*-\s*(\d+\.\d+\.\d+\.\d+)$/);   // range -> prefixes
+    if(m){const r=rangeToPrefixes(m[1],m[2]);if(!r)return "Bad range: "+ents[k];ents.splice(k,1,...r)}}
+  for(let k=0;k<ents.length;k++)if(/^[0-9.]+$/.test(ents[k]))ents[k]+="/32";else if(/^[0-9a-fA-F:]+$/.test(ents[k])&&ents[k].includes(":"))ents[k]+="/128";
+  const ok=e=>{const m=e.match(/^([0-9a-fA-F:.]+)\/(\d{1,3})$/);if(!m)return false;const len=+m[2];
+    if(m[1].includes(":"))return len<=128&&/^[0-9a-fA-F:]+$/.test(m[1]);return len<=32&&!isNaN(v4n(m[1]))};
+  const bad=ents.find(e=>!ok(e)&&!/^(source|except)\b/.test(e));
+  return bad?"Not an address or prefix: "+bad+(/\/\d+$/.test(bad)?" (IPv4 prefix length is 0-32, IPv6 0-128)":""):""}
+/* --- static group (field-set) form --- */
+function fsForm(name){
+  const L=draftLines();let type="ipv4 prefix",entries=[];
+  if(name){const i=findFs(L,name);if(i<0)return alert("Group not found in the draft");const w=L[i].trim().split(/\s+/);type=w.slice(1,-1).join(" ");
+    entries=L.slice(i+1,blockEnd(L,i)).filter(x=>!isBang(x)).map(x=>x.trim())}
+  const flat=/prefix/.test(type)?fsEntries(entries):entries;
+  modal(`<h3>${name?"Edit static group "+esc(name):"Add static group"}</h3>
+   <div class="fgrid">
+    <label>Name<input id="fn" class="mono" value="${esc(name||"")}" ${name?"disabled":""} placeholder="IoT-Group"></label>
+    <label>Type<select id="ft" ${name?"disabled":""}>${["ipv4 prefix","ipv6 prefix","service"].concat(["ipv4 prefix","ipv6 prefix","service"].includes(type)?[]:[type]).map(t=>`<option value="${esc(t)}" ${t===type?"selected":""}>${esc(gType(t))}</option>`).join("")}</select></label>
+   </div>
+   <label>Members, one per line<textarea id="fe" class="mono" rows="8" placeholder="10.175.20.0/24&#10;10.175.24.0/24">${esc(flat.join("\n"))}</textarea></label>
+   <div class="muted" style="font-size:12px">Addresses: one IP, prefix or range per line (10.1.1.5, 10.1.1.0/24, 10.1.1.10-10.1.1.40). Services: e.g. <span class="mono">protocol tcp source port all destination port 3306</span>.</div>
+   <div class="err" id="ferr"></div>
+   <div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="fok">${name?"Update draft":"Add to changes"}</button></div>`);
+  $("#fok").onclick=()=>{
+    const n=name||val("#fn"),t=name?type:$("#ft").value,err=x=>{$("#ferr").textContent=x};
+    if(!NAME_RE.test(n))return err("Name: letters, digits, - _ . : only");
+    const ents=$("#fe").value.split("\n").map(x=>x.trim()).filter(Boolean);
+    if(/prefix/.test(t)){const e=normAddrs(ents);if(e)return err(e)}
+    const L2=draftLines();if(!name&&findFs(L2,n)>=0)return err("A group with this name already exists");
+    const B=[IND+"field-set "+t+" "+n,...ents.map(e=>IND+IND+e)];
+    if(name){const i=findFs(L2,name);L2.splice(i,blockEnd(L2,i)-i,...B)}
+    else{const p=findTop(L2,w=>w[0]==="traffic-policy"&&w.length===2);if(p>=0)L2.splice(p,0,...B,IND+"!");else L2.push(IND+"!",...B)}
+    closeModal();setDraft(L2,(name?"Edit group ":"Add group ")+n)};
+}
+function deleteFs(name){
+  const used=M.data.policies.flatMap(p=>p.rules.filter(r=>[...r.source,...r.destination,...r.service].some(v=>v.fieldSet===name)).map(r=>r.name));
+  if(used.length&&!confirm("Group "+name+" is used by: "+used.join(", ")+".\nEOS will refuse to remove it while it is in use. Remove anyway?"))return;
+  if(!used.length&&!confirm("Remove group "+name+" in the draft?"))return;
+  const L=draftLines(),i=findFs(L,name);if(i<0)return;L.splice(i,blockEnd(L,i)-i);setDraft(L,"Delete group "+name)}
+
+/* --- guided rule wizard: plain-language questions for people without a networking
+   background. It builds the same draft text as the forms above (static group -> rule ->
+   policy on a VRF); nothing reaches the switch until the normal review: the switch computes
+   the diff and the change is applied with the automatic rollback timer. --- */
+let W=null;
+const WSTEPS=["Addresses","Action","Network","Check"];
+function wizStart(){
+  const vrfs=wizVrfs();
+  W={step:0,mode:"new",addrs:"",gname:"",gpick:"",gadd:"",dir:"to",omode:"new",oaddrs:"",oname:"",opick:"",oadd:"",
+     action:"drop",nh:"",nhvrf:"",svc:"all",port:"",rname:"",rsug:"",vrf:vrfs.includes("default")?"default":vrfs[0],
+     ppick:"__new",pnew:"",pos:"first"};
+  wizShow()}
+function wizVrfs(){return M.data.vrfs&&M.data.vrfs.length?M.data.vrfs:["default"]}
+function wizGroups(){return draftNames().fs.filter(f=>/prefix/.test(f.type)&&!(strata()&&f.type!=="ipv4 prefix"))}
+const wzRadio=(name,cur,opts)=>opts.map(([v,t,s])=>`<label class="chk wzopt${v===cur?" on":""}"><input type="radio" name="${name}" value="${esc(v)}" ${v===cur?"checked":""}><span><b>${t}</b>${s?`<small>${s}</small>`:""}</span></label>`).join("");
+/* explanations live in small popovers (keeps the wizard page clean) */
+let WZT=[];
+const wzI=(html,label)=>{WZT.push(html);return `<button type="button" class="wzi${label?" wzil":""}" data-wzt="${WZT.length-1}"${label?"":` title="Explain"`}>${label||"?"}</button>`};
+const wzSlug=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9_.:-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+/* one side of the rule: new addresses typed by the person, or an existing group */
+/* a list filled by a controller ('source ...') has no static addresses: nothing can be added to it here */
+const wzDyn=name=>fsEntriesOf(name).some(x=>/^(source|except)\b/.test(x));
+function wzSide(p,q,mode,addrs,name,pick,add){add=add||"";
+  const gs=wizGroups();
+  return `<div class="wzside">${gs.length?`<div class="wzrow">${wzRadio(p+"m",mode,[["new","Type the addresses"],["old","Use a list that already exists"]])}</div>`:""}
+   <div class="${p}-new" style="${mode==="new"||!gs.length?"":"display:none"}">
+    <label><span>${q} ${wzI(`One per line: one device (<span class="mono">10.1.1.5</span>), a whole subnet (<span class="mono">10.30.0.0/24</span>) or a range (<span class="mono">10.1.1.10-10.1.1.40</span>).${strata()?" This switch model works with IPv4 addresses only.":""}<br><br>Every line takes room in the switch's small, fast rule memory (TCAM): a subnet is one entry, while each single address is an entry of its own. EOSView counts the entries while you type and offers a shorter list when it can.`)}</span><textarea id="${p}a" class="mono" rows="4" placeholder="10.30.0.0/24&#10;10.1.1.5&#10;10.1.1.10-10.1.1.40">${esc(addrs)}</textarea></label>
+    <div class="wzana" id="${p}x">${wzAnalyze(addrs)}</div>
+    <label style="margin-top:8px"><span>A short name for this list ${wzI("Letters, digits and - _ . : only (no spaces). The list is saved on the switch as a static group (<span class=\"mono\">field-set</span>) and can be used again in other rules.")}</span><input id="${p}n" class="mono" value="${esc(name)}" placeholder="CAMERAS"></label>
+</div>
+   ${gs.length?`<div class="${p}-old" style="${mode==="old"?"":"display:none"}"><label>${q}<select id="${p}p">${gs.map(f=>`<option value="${esc(f.name)}" ${f.name===pick?"selected":""}>${esc(f.name)}: ${esc(fsEntriesOf(f.name).slice(0,4).join(", "))}${fsEntriesOf(f.name).length>4?" …":""}</option>`).join("")}</select></label>
+    <div id="${p}ab" style="margin-top:8px;${add?"display:none":""}"><button type="button" class="btn sm" data-wzadd="${p}" ${wzDyn(pick||gs[0].name)?"disabled":""} title="The address you need is not in the list yet: add it here, the list is updated together with the new rule">+ Add addresses to this list</button></div>
+    <div id="${p}ad" style="${add?"":"display:none"}"><label style="margin-top:8px"><span>Addresses to add to this list ${wzI("One per line, like a new list. They are added to the existing list (duplicates are skipped) in the same change as the rule. <b>Every rule that already uses this list then matches them too.</b>")}</span><textarea id="${p}e" class="mono" rows="3" placeholder="10.30.0.25&#10;10.30.1.0/24">${esc(add)}</textarea></label>
+    <div class="wzana" id="${p}ex">${wzAnalyze(add)}</div></div></div>`:""}</div>`}
+/* live advice on the typed addresses: entry count, /32s, a shorter exact list, subnet hints */
+const v4n=x=>{const p=x.split(".").map(Number);return p.length===4&&p.every(v=>v>=0&&v<=255&&Number.isInteger(v))?((p[0]*256+p[1])*256+p[2])*256+p[3]:NaN};
+const n4=v=>[v>>>24&255,v>>>16&255,v>>>8&255,v&255].join(".");
+function wzMerged(ents){   // the smallest list of prefixes covering exactly the same IPv4 addresses
+  const iv=[];for(const e of ents){const [a,l]=e.split("/"),n=v4n(a),len=+l;if(isNaN(n)||!(len>=0&&len<=32))return null;
+    const size=2**(32-len),st=n-n%size;iv.push([st,st+size-1])}
+  iv.sort((x,y)=>x[0]-y[0]);const mg=[];
+  for(const x of iv){const t=mg[mg.length-1];if(t&&x[0]<=t[1]+1)t[1]=Math.max(t[1],x[1]);else mg.push(x.slice())}
+  const out=[];for(const [a,b] of mg){const r=rangeToPrefixes(n4(a),n4(b));if(!r)return null;out.push(...r);if(out.length>2000)return null}
+  return out}
+function wzAnalyze(text){
+  const raw=String(text||"").split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(!raw.length)return "";
+  const e=raw.slice(),err=normAddrs(e);if(err)return `<span class="err">${esc(err)}</span>`;
+  const tips=[],n32=e.filter(x=>/\/32$/.test(x)).length,v4=e.every(x=>/^\d+\./.test(x));let head=`<b>${e.length} entr${e.length===1?"y":"ies"}</b> in the switch${n32?` (${n32} single address${n32===1?"":"es"})`:""}`;
+  const rg=raw.filter(x=>/^\d+\.\d+\.\d+\.\d+\s*-/.test(x));
+  for(const r of rg.slice(0,2)){const m=r.split("-").map(x=>x.trim()),k=(rangeToPrefixes(m[0],m[1])||[]).length;
+    if(k>1)tips.push(`The range <span class="mono">${esc(r)}</span> is stored as ${k} subnets. A range that starts and ends on subnet borders (for example .0-.63) needs only one.`)}
+  if(v4){const mg=wzMerged(e);
+    if(mg&&mg.length<e.length)head+=` · can be <b>${mg.length}</b> with the same addresses <button class="btn sm" type="button" data-wzmerge title="Joins neighbouring and overlapping addresses and removes duplicates: exactly the same addresses, fewer entries">Shorten</button>`;
+    // entries in the same /24 that one slightly larger subnet would cover: 1 entry instead of many
+    const by=new Map();for(const x of mg||e){const [a,l]=x.split("/"),n=v4n(a),sz=2**(32-l),st=n-n%sz,k=Math.floor(st/256);
+      const g=by.get(k)||{n:0,lo:st,hi:st+sz-1,cnt:0};g.n++;g.cnt+=sz;g.lo=Math.min(g.lo,st);g.hi=Math.max(g.hi,st+sz-1);by.set(k,g)}
+    [...by.values()].filter(g=>g.n>=3).sort((a,b)=>b.n-a.n).slice(0,3).forEach(g=>{let len=32;while(len>24&&Math.floor(g.lo/2**(32-len))!==Math.floor(g.hi/2**(32-len)))len--;
+      const sz=2**(32-len),pf=n4(g.lo-g.lo%sz)+"/"+len,extra=sz-g.cnt;
+      tips.push(`${g.n} entries are inside <span class="mono">${pf}</span>. If that whole subnet belongs to the same kind of devices (for example one camera VLAN), write <span class="mono">${pf}</span> instead: 1 entry instead of ${g.n}${extra>0?` (it also includes ${extra} more address${extra===1?"":"es"}: check they may be treated the same way)`:""}.`)})
+  }else if(n32+e.filter(x=>/\/128$/.test(x)).length>=4)tips.push("Many single addresses: if the devices share a subnet, write the subnet once instead.");
+  return `<div>${head}${tips.length?" "+wzI(tips.map(t=>`<p>${t}</p>`).join(""),tips.length+" tip"+(tips.length===1?"":"s")+" to save space"):""}</div>`}
+function fsEntriesOf(name){const L=draftLines(),i=findFs(L,name);return i<0?[]:fsEntries(L.slice(i+1,blockEnd(L,i)).filter(x=>!isBang(x)).map(x=>x.trim()))}
+/* what happens in each step, in plain words, with tips that keep the hardware tables small */
+const WZHELP=[
+ `<b>What happens here:</b> the addresses are saved on the switch as a named list (a <i>static group</i>, in the configuration a <span class="mono">field-set</span>). The rule then points to the list by its name, so one list can serve several rules, and changing the list later updates every rule that uses it.
+  <ul><li><b>Save hardware space:</b> the switch checks rules in a special fast memory (TCAM) that is small. Every entry of a list takes room in it.</li>
+  <li>Many single addresses (<span class="mono">/32</span>) are wasteful. If the devices sit in one subnet, write the subnet once (for example <span class="mono">10.30.0.0/24</span> instead of 20 camera addresses).</li>
+  <li>Neighbouring addresses can be joined: <span class="mono">10.1.1.0/25</span> and <span class="mono">10.1.1.128/25</span> are just <span class="mono">10.1.1.0/24</span>. EOSView checks this while you type and offers a shorter list.</li>
+  <li>Reuse a list that already exists when it holds the same devices, instead of creating a second copy.</li></ul>`,
+ `<b>What happens here:</b> this is the <i>rule</i>: which traffic it matches and what the switch does with it. Each rule also counts the packets it matches, so you can see on this page whether it works.
+  <ul><li><b>Save hardware space:</b> one rule with a list of addresses is much cheaper than many rules with one address each.</li>
+  <li>Pick a port only when you really want to limit one service. To block several services between the same devices, blocking all traffic is one rule instead of one rule per port.</li>
+  <li>A rule checks one direction, and that is enough to block: when the traffic to a device is dropped, no conversation with it can be set up.</li></ul>`,
+ `<b>What happens here:</b> the rule is placed in a <i>policy</i> (the list of rules of one network) and the policy is attached to a <i>VRF</i> (the network). The switch then checks all traffic that enters it in that network, rule by rule from the top: the first rule that matches decides. Traffic that no rule matches passes (unless the policy's default rule was changed to drop).
+  <ul><li><b>Save hardware space:</b> a network has one policy, and all its rules share it: add new rules to the existing policy rather than creating more policies.</li></ul>`,
+ `<b>What happens here:</b> nothing has been sent to the switch yet. Below is the result in plain words and the exact configuration. The next button asks the switch to compare it with its running configuration (still without changing anything) and shows you the difference before you apply.
+  <ul><li><b>Good to know:</b> when a policy changes, the switch briefly needs room in the hardware for the old and the new version together. Lean lists and few rules keep that safe.</li></ul>`];
+function wizBody(){
+  const s=W.step;
+  if(s===0)return `<div class="wzq">Which addresses do you want to block or control?</div>
+    ${wzSide("wa","The addresses",W.mode,W.addrs,W.gname,W.gpick,W.gadd)}
+    <div class="wzq">Which of their traffic?</div>
+    <div class="wzcol">${wzRadio("wd",W.dir,[
+      ["to","Traffic going <u>to</u> these addresses","from any address: for example, nobody may reach this server"],
+      ["from","Traffic coming <u>from</u> these addresses","to any address: for example, these devices may not reach anything"],
+      ["between","Only traffic from these addresses to certain other addresses","for example, guests may not reach the servers"]])}</div>
+    <div id="wdo" style="${W.dir==="between"?"":"display:none"}">${wzSide("wo","The other addresses (where the traffic goes)",W.omode,W.oaddrs,W.oname,W.opick,W.oadd)}</div>`;
+  if(s===1)return `<div class="wzq">What should the switch do with this traffic? ${wzI("Every rule also counts the packets it matches, so you can see on this page whether it works.")}</div>
+    <div class="wzcol">${wzRadio("wx",W.action,[
+      ["drop","Block it","the packets are dropped"],
+      ["forward","Allow it","useful as an exception placed before a blocking rule"],
+      ["redirect","Send it to a firewall","the packets go to the firewall address instead of their normal path"]])}</div>
+    <div id="wxr" class="fgrid" style="${W.action==="redirect"?"":"display:none"}"><label>Firewall address<input id="wxn" class="mono" value="${esc(W.nh)}" placeholder="10.0.0.1"></label><label>Firewall VRF (optional)<input id="wxv" class="mono" value="${esc(W.nhvrf)}" placeholder="leave empty if not sure"></label></div>
+    <div class="wzq">All traffic, or only one service? ${wzI("Common ports: 443 secure web (HTTPS), 80 web (HTTP), 22 remote login (SSH), 3389 remote desktop, 554 video cameras (RTSP). A range looks like 8000-8100.<br><br><b>Save space:</b> pick a port only when you want to limit one service. To block several services between the same devices, blocking all traffic is one rule instead of one rule per port.")}</div>
+    <div class="fgrid"><label>Traffic<select id="ws"><option value="all" ${W.svc==="all"?"selected":""}>All traffic</option><option value="tcp" ${W.svc==="tcp"?"selected":""}>Only one TCP port</option><option value="udp" ${W.svc==="udp"?"selected":""}>Only one UDP port</option></select></label>
+     <label id="wsp" style="${W.svc==="all"?"visibility:hidden":""}">Port (or range)<input id="wsn" class="mono" value="${esc(W.port)}" placeholder="443"></label></div>
+    <div class="wzq">How should the rule be called? ${wzI("Letters, digits and - _ . : only. The name is shown in the Rules table and in the switch configuration. EOSView suggests one from your answers.")}</div>
+    <div class="fgrid"><label>Rule name<input id="wr" class="mono" value="${esc(W.rname)}"></label></div>`;
+  if(s===2){const vrfs=wizVrfs(),b=wizBinding(W.vrf),polRules=b?ruleNames(draftLines(),findPolicy(draftLines(),b)).filter(n=>!DEFAULT_RULES.includes(n)):[];
+    const free=draftNames().pol.filter(p=>!(shownData().bindings||[]).some(x=>x.policy===p));
+    const cur=new Map((shownData().bindings||[]).map(x=>[x.vrf,x.policy]));
+    return `<div class="wzq">In which network (VRF) should the rule work? ${wzI("A VRF is a separate network inside the switch. Most campus switches only use <span class=\"mono\">default</span>. The rule checks traffic that enters the switch in this network.")}</div>
+    <div class="fgrid"><label>Network (VRF)<select id="wv">${vrfs.map(v=>`<option value="${esc(v)}" ${v===W.vrf?"selected":""}>${esc(v)}${cur.has(v)?" (uses policy "+esc(cur.get(v))+")":""}</option>`).join("")}</select></label></div>
+    ${b?`<div class="note" style="font-size:13px">This network already uses the policy <b class="mono">${esc(b)}</b>${polRules.length?` with ${polRules.length} rule${polRules.length===1?"":"s"}`:""}. The new rule is added to it.</div>
+      ${polRules.length?`<div class="wzq">Where in the policy? ${wzI("The switch checks the rules from the top, and the first rule that matches decides.")}</div>
+      <div class="wzcol">${wzRadio("wpos",W.pos,[["first","First, before the other rules","this rule wins when another rule matches the same traffic"],["last","After the existing rules","the existing rules win; this rule handles the rest"]])}</div>`:""}`
+    :`<div class="note" style="font-size:13px">This network has no policy yet: ${free.length?"pick one or create a new one":"a new one is created"}. ${wzI("A policy holds the rules of one network. A network has one policy, and all its rules share it: adding rules to the existing policy saves hardware space.")}</div>
+      <div class="fgrid">${free.length?`<label>Policy<select id="wpp"><option value="__new" ${W.ppick==="__new"?"selected":""}>New policy</option>${free.map(p=>`<option value="${esc(p)}" ${p===W.ppick?"selected":""}>${esc(p)} (not used by a network)</option>`).join("")}</select></label>`:""}
+       <label id="wpnl" style="${W.ppick==="__new"||!free.length?"":"display:none"}">Name of the new policy<input id="wpn" class="mono" value="${esc(W.pnew||wzSlug("POLICY-"+W.vrf))}"></label></div>
+      ${wizNoBind()?`<div class="note warn" style="font-size:12.5px">Attaching it to the network needs a reload of the switch first. ${wzI(wizNoBind())}</div>`:""}`}
+    ${M.data.ipRouting===false&&strata()?`<div class="note warn" style="font-size:12.5px">MSS also needs <span class="mono">ip routing</span>, which is off. ${wzI("This switch model needs ip routing for MSS. The switch administrator turns it on (it is outside these settings).")}</div>`:""}`}
+  const r=wizBuild();if(r.err)return `<div class="err">${esc(r.err)}</div>`;
+  return `<div class="wzq">Check before applying ${wzI("Nothing has been sent to the switch yet. Next, the switch compares this with its running configuration (still without changing anything) and shows exactly what will change.<br><br>You then apply it with an automatic rollback: if you do not press <b>Confirm</b> within a few minutes (for example because the rule cut your own access), the switch restores the previous configuration by itself.<br><br><b>Good to know:</b> when a policy changes, the switch briefly needs hardware room for the old and the new version together. Lean lists and few rules keep that safe.")}</div>
+    <div class="note wzsum">${r.sentence}</div>
+    ${r.noBind?`<div class="note warn" style="font-size:12.5px">The policy is attached to the network later, after a reload. ${wzI(r.noBind)}</div>`:""}
+    <details ${M.wzCfgOpen?"open":""} id="wzc"><summary style="cursor:pointer;font-size:13px">The switch configuration this creates</summary><pre class="mono wzcfg">${esc(r.snippet.join("\n"))}</pre></details>
+    ${M.edits.length?`<div class="muted" style="font-size:12.5px">You also have ${M.edits.length} other change${M.edits.length===1?"":"s"} that ${M.edits.length===1?"is":"are"} not on the switch yet: they are checked and applied together.</div>`:""}`}
+function wizBinding(v){const b=(shownData().bindings||[]).find(x=>x.vrf===v);return b?b.policy:""}
+/* Strata platforms attach a policy to a VRF only once the transforms line is active (after a reload) */
+function wizNoBind(){if(!strata()||(M.data.transforms&&!M.data.transformsNeedReload))return "";
+  return "On this switch model a policy can be attached to a network only after a one-time setting (the <span class=\"mono\">transforms</span> line) is active, and that needs a reload of the switch. "+
+    "The wizard now creates the address list, the rule and the policy"+(M.data.transforms||draftLines().some(l=>l.trim()===TRANSFORMS)?"":", and adds the transforms line")+
+    ". Then save the configuration and reload the switch (plan a maintenance window), and attach the policy with “Apply to VRF…” in the Policies table."}
+function wizShow(){
+  const s=W.step;WZT=[];
+  const help=wzI(WZHELP[s],"What happens here?"),body=wizBody();
+  modal(`<h3>Create a rule step by step</h3>
+   <div class="wzsteps">${WSTEPS.map((t,i)=>`<span class="${i===s?"on":i<s?"done":""}">${i+1}. ${t}</span>`).join("")}<span style="flex:1;border:0;padding:0"></span>${help}</div>
+   ${body}
+   <div id="wzpop" class="wzpop hidden"></div>
+   <div class="err" id="wzerr"></div>
+   <div class="mbtns"><button class="btn" id="wzx">Cancel</button>${s?`<button class="btn" id="wzb">Back</button>`:""}<button class="btn primary" id="wzn">${s<3?"Next":"Check with the switch…"}</button></div>`);
+  const m=$("#modal");
+  m.querySelector(".mcard").onclick=ev=>{const b=ev.target.closest(".wzi"),pop=$("#wzpop");if(!pop)return;
+    if(!b){if(!ev.target.closest("#wzpop"))pop.classList.add("hidden");return}
+    ev.preventDefault();if(!pop.classList.contains("hidden")&&pop.dataset.k===b.dataset.wzt)return pop.classList.add("hidden");
+    const card=m.querySelector(".mcard"),cr=card.getBoundingClientRect(),br=b.getBoundingClientRect();
+    pop.innerHTML=WZT[+b.dataset.wzt]||"";pop.dataset.k=b.dataset.wzt;pop.classList.remove("hidden");
+    pop.style.top=(br.bottom-cr.top+6)+"px";pop.style.left=Math.max(12,Math.min(br.left-cr.left-12,cr.width-pop.offsetWidth-12))+"px"};
+  m.onkeydown=ev=>{if(ev.key==="Escape"&&$("#wzpop"))$("#wzpop").classList.add("hidden")};
+  m.querySelectorAll("input[type=radio]").forEach(r=>r.onchange=()=>{
+    m.querySelectorAll(`input[name="${r.name}"]`).forEach(x=>x.closest("label").classList.toggle("on",x.checked));
+    if(r.name==="wam"||r.name==="wom"){const p=r.name.slice(0,2);m.querySelector("."+p+"-new").style.display=r.value==="new"?"":"none";m.querySelector("."+p+"-old").style.display=r.value==="old"?"":"none"}
+    if(r.name==="wd")$("#wdo").style.display=r.value==="between"?"":"none";
+    if(r.name==="wx"){$("#wxr").style.display=r.value==="redirect"?"":"none";
+      if($("#wr").value.trim()===W.rsug){W.action=r.value;W.rname=W.rsug;wizSuggest();$("#wr").value=W.rname}}});
+  for(const p of ["wa","wo"]){const e=$("#"+p+"e");if(e)e.oninput=()=>{$("#"+p+"ex").innerHTML=wzAnalyze(e.value)};
+    const sel=$("#"+p+"p"),ab=m.querySelector(`[data-wzadd="${p}"]`);
+    if(sel&&ab)sel.addEventListener("change",()=>{const d=wzDyn(sel.value);ab.disabled=d;ab.title=d?"This list is filled by a controller (source ...): addresses cannot be added to it":"The address you need is not in the list yet: add it here, the list is updated together with the new rule";
+      if(d){$("#"+p+"ad").style.display="none";$("#"+p+"ab").style.display="";$("#"+p+"e").value=""}});
+    if(ab)ab.onclick=()=>{$("#"+p+"ab").style.display="none";$("#"+p+"ad").style.display="";$("#"+p+"e").focus()}}
+  for(const p of ["wa","wo"]){const t=$("#"+p+"a");if(!t)continue;t.oninput=()=>{$("#"+p+"x").innerHTML=wzAnalyze(t.value)};
+    $("#"+p+"x").onclick=ev=>{if(!ev.target.matches("[data-wzmerge]"))return;const e=t.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+      if(normAddrs(e))return;const mg=wzMerged(e);if(mg){t.value=mg.join("\n");t.oninput()}}}
+  if($("#ws"))$("#ws").onchange=()=>{$("#wsp").style.visibility=$("#ws").value==="all"?"hidden":""};
+  if($("#wv"))$("#wv").onchange=()=>{wizSave();W.vrf=$("#wv").value;wizShow()};
+  if($("#wpp"))$("#wpp").onchange=()=>{$("#wpnl").style.display=$("#wpp").value==="__new"?"":"none"};
+  if($("#wzc"))$("#wzc").ontoggle=()=>{M.wzCfgOpen=$("#wzc").open};
+  $("#wzx").onclick=()=>{W=null;closeModal()};
+  if($("#wzb"))$("#wzb").onclick=()=>{wizSave();W.step--;wizShow()};
+  $("#wzn").onclick=()=>{wizSave();const e=wizCheck();if(e)return $("#wzerr").textContent=e;
+    if(W.step<3){W.step++;if(W.step===1)wizSuggest();return wizShow()}
+    const r=wizBuild();if(r.err)return $("#wzerr").textContent=r.err;
+    W=null;closeModal();setDraft(r.L,"Guided rule "+r.rule+" ("+r.pol+")");review()};
+  const f=m.querySelector("textarea,input:not([type=radio]),select");if(f&&s<3)f.focus()}
+function wizSave(){const g=id=>$(id)?$(id).value:null,r=n=>{const x=$(`input[name="${n}"]:checked`);return x?x.value:null};
+  const set=(k,v)=>{if(v!=null)W[k]=v};
+  if(W.step===0){set("mode",r("wam"));set("addrs",g("#waa"));set("gname",g("#wan")&&g("#wan").trim());set("gpick",g("#wap"));set("dir",r("wd"));
+    set("omode",r("wom"));set("oaddrs",g("#woa"));set("oname",g("#won")&&g("#won").trim());set("opick",g("#wop"));
+    for(const p of ["wa","wo"])if($("#"+p+"e"))W[p==="wa"?"gadd":"oadd"]=$("#"+p+"ad").style.display==="none"?"":g("#"+p+"e")}
+  if(W.step===1){set("action",r("wx"));set("nh",g("#wxn")&&g("#wxn").trim());set("nhvrf",g("#wxv")&&g("#wxv").trim());set("svc",g("#ws"));set("port",g("#wsn")&&g("#wsn").trim());set("rname",g("#wr")&&g("#wr").trim())}
+  if(W.step===2){set("vrf",g("#wv"));set("ppick",g("#wpp"));set("pnew",g("#wpn")&&g("#wpn").trim());set("pos",r("wpos"))}}
+/* a name for the rule from the answers so far, e.g. BLOCK-TO-CAMERAS (kept once the person edits it) */
+function wizSuggest(){const a=wizSideVal("wa"),o=W.dir==="between"?wizSideVal("wo"):null;
+  const verb={drop:"BLOCK",forward:"ALLOW",redirect:"FW"}[W.action];
+  const sug=wzSlug(W.dir==="to"?verb+"-TO-"+a.name:W.dir==="from"?verb+"-FROM-"+a.name:verb+"-"+a.name+"-TO-"+(o&&o.name));
+  if(!W.rname||W.rname===W.rsug)W.rname=sug;W.rsug=sug}
+function wizSideVal(p){const gs=wizGroups(),old=(p==="wa"?W.mode:W.omode)==="old"&&gs.length;
+  if(old){const n=p==="wa"?W.gpick:W.opick,name=gs.some(f=>f.name===n)?n:gs[0].name,have=fsEntriesOf(name);
+    const add=wzDyn(name)?[]:String((p==="wa"?W.gadd:W.oadd)||"").split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+    const err=add.length?normAddrs(add):"",extra=err?add:[...new Set(add)].filter(x=>!have.includes(x));
+    return {old:true,name,ents:have.concat(err?[]:extra),extra,extraErr:err}}
+  const ents=(p==="wa"?W.addrs:W.oaddrs).split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+  return {old:false,name:p==="wa"?W.gname:W.oname,ents}}
+function wizCheck(){
+  if(W.step===0){
+    const sides=W.dir==="between"?["wa","wo"]:["wa"],names=[];let fam=null;
+    for(const p of sides){const v=wizSideVal(p),what=p==="wa"?"the addresses":"the other addresses";
+      if(v.old&&v.extraErr)return v.extraErr;
+      if(v.old&&v.ents.length>500)return "Too many entries in the list "+v.name+" (max 500)";
+      if(!v.old){if(!v.ents.length)return "Type at least one address for "+what;
+        if(v.ents.length>500)return "Too many lines for "+what+" (max 500)";
+        const e=normAddrs(v.ents);if(e)return e;
+        if(!NAME_RE.test(v.name||""))return "Give "+what+" a short name: letters, digits and - _ . : only, no spaces";
+        if(findFs(draftLines(),v.name)>=0)return "A list called "+v.name+" already exists: choose “Use a list that already exists” or another name";
+        if(names.includes(v.name))return "The two lists need different names";names.push(v.name)}
+      const f=v.ents.some(x=>x.includes(":"))?"ipv6":"ipv4";
+      if(v.ents.some(x=>x.includes(":"))&&v.ents.some(x=>/^\d+\./.test(x)))return "Use either IPv4 or IPv6 addresses in one list, not both";
+      if(f==="ipv6"&&strata())return "This switch model works with IPv4 addresses only";
+      if(fam&&fam!==f)return "Both lists must be IPv4, or both IPv6";fam=f}
+    W.family=fam||"ipv4"}
+  if(W.step===1){
+    if(W.action==="redirect"){if(!/^\d+\.\d+\.\d+\.\d+$/.test(W.nh)&&!/^[0-9a-fA-F:]+:[0-9a-fA-F:]*$/.test(W.nh))return "Type the firewall's IP address";
+      if(W.nhvrf&&!NAME_RE.test(W.nhvrf))return "Firewall VRF: letters, digits and - _ . : only"}
+    if(W.svc!=="all"){const m=W.port.match(/^(\d{1,5})(?:-(\d{1,5}))?$/);
+      if(!m||+m[1]<1||+m[1]>65535||(m[2]&&(+m[2]>65535||+m[2]<=+m[1])))return "Port: a number 1-65535, or a range like 8000-8100"}
+    if(!NAME_RE.test(W.rname))return "Rule name: letters, digits and - _ . : only, no spaces";
+    if(/-reverse$/.test(W.rname)||DEFAULT_RULES.includes(W.rname))return "This rule name is reserved: choose another one"}
+  if(W.step===2){
+    if(!NAME_RE.test(W.vrf||""))return "Choose a network (VRF)";
+    const b=wizBinding(W.vrf),pol=b||(W.ppick&&W.ppick!=="__new"?W.ppick:W.pnew);
+    if(!NAME_RE.test(pol||""))return "Policy name: letters, digits and - _ . : only, no spaces";
+    if(!b&&(!W.ppick||W.ppick==="__new")&&findPolicy(draftLines(),pol)>=0)return "A policy called "+pol+" already exists: choose another name";
+    const L=draftLines(),P=findPolicy(L,pol);if(P>=0&&findRule(L,P,W.rname)>=0)return "The policy "+pol+" already has a rule called "+W.rname+": go back and choose another name"}
+  return ""}
+/* the draft with the new group(s), rule, policy and VRF binding + a readable summary */
+function wizBuild(){
+  const L=draftLines(),snip=["traffic-policies"],a=wizSideVal("wa"),o=W.dir==="between"?wizSideVal("wo"):null,fam=W.family||"ipv4";
+  const bound=wizBinding(W.vrf),pol=bound||(W.ppick&&W.ppick!=="__new"?W.ppick:W.pnew),noBind=bound?"":wizNoBind();
+  if(!NAME_RE.test(pol||"")||!NAME_RE.test(W.rname))return {err:"Something is missing: go back one step"};
+  if(noBind&&!M.data.transforms&&addTransforms(L))snip.push(IND+TRANSFORMS,IND+"!");
+  for(const v of [a,o])if(v&&!v.old){const ents=v.ents.slice();normAddrs(ents);
+    const B=[IND+"field-set "+fam+" prefix "+v.name,...ents.map(e=>IND+IND+e)];snip.push(...B,IND+"!");
+    const p=findTop(L,w=>w[0]==="traffic-policy"&&w.length===2);if(p>=0)L.splice(p,0,...B,IND+"!");else L.push(IND+"!",...B)}
+  for(const v of [a,o])if(v&&v.old&&v.extra.length&&!(v===o&&a.old&&a.name===o.name)){   // quick add to an existing list
+    const i=findFs(L,v.name);if(i<0)continue;let e=blockEnd(L,i);while(e>i+1&&isBang(L[e-1]))e--;
+    L.splice(e,0,...v.extra.map(x=>IND+IND+x));snip.push(L[i],...v.extra.map(x=>IND+IND+x),IND+"!")}
+  const src=W.dir==="to"?null:a.name,dst=W.dir==="to"?a.name:W.dir==="between"?o.name:null;
+  const R=[IND+IND+"match "+W.rname+" "+fam];
+  if(src)R.push(IND.repeat(3)+"source prefix field-set "+src);if(dst)R.push(IND.repeat(3)+"destination prefix field-set "+dst);
+  if(W.svc!=="all")R.push(IND.repeat(3)+"protocol "+W.svc+" destination port "+W.port);
+  R.push(IND.repeat(3)+"!",IND.repeat(3)+"actions",IND.repeat(4)+"count");
+  if(W.action==="drop")R.push(IND.repeat(4)+"drop");
+  if(W.action==="redirect")R.push(IND.repeat(4)+"redirect next-hop "+W.nh+(W.nhvrf?" vrf "+W.nhvrf:""));
+  let P=findPolicy(L,pol);if(P<0){L.push(IND+"!",IND+"traffic-policy "+pol);P=findPolicy(L,pol)}
+  const rules=ruleNames(L,P),firstDef=rules.find(n=>DEFAULT_RULES.includes(n)||/-all-default$/.test(n)),firstRule=rules[0];
+  let at=W.pos==="first"&&firstRule?findRule(L,P,firstRule):firstDef?findRule(L,P,firstDef):blockEnd(L,P);
+  L.splice(at,0,...R,IND+IND+"!");
+  snip.push(IND+"traffic-policy "+pol,...R,IND+"!");
+  if(!bound&&!noBind){setVrfPolicy(L,W.vrf,pol);snip.push(IND+"vrf "+W.vrf,IND+IND+"traffic-policy input "+pol+" physical",IND+"!")}
+  const list=v=>`<b class="mono">${esc(v.name)}</b> <span class="muted">(${esc(v.ents.slice(0,3).join(", "))}${v.ents.length>3?" and "+(v.ents.length-3)+" more":""}${v.old&&v.extra&&v.extra.length?`; adds ${esc(v.extra.slice(0,3).join(", "))}${v.extra.length>3?" and "+(v.extra.length-3)+" more":""} to the list`:""})</span>`;
+  const what=W.svc==="all"?"All traffic":(W.svc.toUpperCase()+" port "+esc(W.port)+" traffic");
+  const flow=W.dir==="to"?" from any address to "+list(a):W.dir==="from"?" from "+list(a)+" to any address":" from "+list(a)+" to "+list(o);
+  const act={drop:"is <b style=\"color:var(--danger)\">blocked</b>",forward:"is <b style=\"color:var(--ok)\">allowed</b>",redirect:"is <b style=\"color:var(--warn)\">sent to the firewall</b> "+esc(W.nh)}[W.action];
+  const where=bound?` in network <b class="mono">${esc(W.vrf)}</b> (rule <b class="mono">${esc(W.rname)}</b> in its policy ${esc(pol)}, ${!rules.filter(n=>!DEFAULT_RULES.includes(n)).length?"its only rule":W.pos==="first"?"as the first rule":"after its existing rules"})`
+    :noBind?` once policy <b class="mono">${esc(pol)}</b> is attached to network <b class="mono">${esc(W.vrf)}</b> (rule <b class="mono">${esc(W.rname)}</b>)`
+    :` in network <b class="mono">${esc(W.vrf)}</b> (rule <b class="mono">${esc(W.rname)}</b> in the new policy ${esc(pol)})`;
+  return {L,snippet:snip,rule:W.rname,pol,noBind,sentence:what+flow+" "+act+where+". Matches are counted on this page."}}
+/* --- text editor, review, apply, confirm --- */
+function textForm(){
+  modal(`<h3>Edit traffic-policies as text</h3>
+   <div class="muted" style="font-size:12.5px">The whole <span class="mono">traffic-policies</span> section, as in the running-config (3 spaces per level). Lines outside the section are refused.</div>
+   <textarea id="tt" class="mono" rows="22" spellcheck="false">${esc(draftLines().join("\n"))}</textarea>
+   <div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="tok">Use these changes</button></div>`);
+  $("#tok").onclick=()=>{const L=$("#tt").value.replace(/\r/g,"").split("\n");closeModal();setDraft(L,"Edit as text")}}
+function diffHtml(t){return t.split("\n").map(l=>`<div class="${l[0]==="+"&&!l.startsWith("+++")?"add":l[0]==="-"&&!l.startsWith("---")?"del":""}">${esc(l)||"&nbsp;"}</div>`).join("")}
+const TRANSFORMS="transforms interface prefix common source-destination";
+async function review(){
+  const m=modal(`<h3>Review the change</h3><div class="muted">Asking the switch for the diff (configuration session, nothing is applied)…</div>`);
+  try{const r=await post("/api/mss/preview",{text:M.draft});
+    if(!r.diff.trim()){modal(`<h3>No change</h3><div>The draft is the same as the running configuration.</div><div class="mbtns"><button class="btn" data-close>Close</button></div>`);return}
+    modal(`<h3>Review the change</h3>
+      <div class="muted" style="font-size:12.5px">Diff computed by the switch. With a rollback timer the change is committed in a configuration session: if you do not press <b>Confirm</b> in time, EOS restores the previous configuration by itself. "No rollback" commits it at once.</div>
+      <div class="diff mono">${diffHtml(r.diff)}</div>
+      ${r.diff.split("\n").some(l=>l[0]==="+"&&l.slice(1).trim()===TRANSFORMS)?`<div class="note warn" style="font-size:12.5px">The <span class="mono">${TRANSFORMS}</span> line takes effect only after the switch is reloaded. After applying it, save the configuration and reload the switch before applying a policy to a VRF.</div>`:""}
+      <label style="display:flex;gap:8px;align-items:center">Automatic rollback after <select id="am"><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="0">No rollback: apply at once</option></select></label>
+      <div class="err" id="aerr"></div>
+      <div class="mbtns"><button class="btn" data-close>Back</button><button class="btn primary" id="aok">Apply with rollback timer</button></div>`);
+    $("#am").onchange=()=>{$("#aok").textContent=$("#am").value==="0"?"Apply now (no rollback)":"Apply with rollback timer"};
+    $("#aok").onclick=async()=>{if($("#am").value==="0"&&!confirm("Apply without an automatic rollback?\n\nIf a rule blocks your access to the switch, nothing restores it by itself."))return;
+      $("#aok").disabled=true;try{await post("/api/mss/apply",{text:M.draft,minutes:+$("#am").value,summary:M.edits.join("\n")});
+      M.draft=null;M.view=null;M.edits=[];closeModal();load(true)}catch(e){$("#aerr").textContent=e.message;$("#aok").disabled=false;
+      // some platforms (multi-chip 720XP, SWAG) need this global line before a policy can be applied to a VRF
+      if(/does not support action\(s\).*\blog\b/i.test(e.message)&&draftLines().some(l=>l.trim()==="log")){
+        $("#aerr").insertAdjacentHTML("beforeend",`<div style="margin-top:8px">This switch cannot log traffic-policy matches. <button class="btn" id="alog">Remove “log” from the rules and review again</button></div>`);
+        $("#alog").onclick=()=>{const L=draftLines().filter(l=>!(l.trim()==="log"&&ind(l)>=9));M.draft=L.join("\n")+"\n";M.edits.push("Remove log action (not supported)");refreshView();review()}}
+      if(/transforms interface prefix common source-destination/.test(e.message)){
+        $("#aerr").insertAdjacentHTML("beforeend",`<div style="margin-top:8px">This platform needs the transforms line, and it takes effect only after a reload. Apply it on its own, save the configuration and reload the switch; then apply the policy to the VRF.${!M.data.transforms?` <button class="btn" id="afix">Keep only the transforms line in the changes</button>`:""}</div>`);
+        if($("#afix"))$("#afix").onclick=()=>{const L=(M.data.raw||"").replace(/\r/g,"").split("\n").filter(l=>l.trim()!=="end");addTransforms(L);M.draft=L.join("\n")+"\n";M.edits=["Enable "+TRANSFORMS];refreshView();review()}}}}}
+  catch(e){modal(`<h3>The switch refused the change</h3><pre class="mono">${esc(e.message)}</pre><div class="mbtns"><button class="btn" data-close>Back to the changes</button></div>`)}
+}
+async function confirmPending(){try{await post("/api/mss/confirm",{});load(true)}catch(e){alert(e.message);load(true)}}
+let CSRF=null;
+fetch("/api/session",{credentials:"same-origin"}).then(r=>r.json()).then(s=>{if(s.csrf)CSRF=s.csrf;if(s.version)$("#pgv").textContent="EOSView "+s.version}).catch(()=>{});
+async function clearCounters(){
+  try{await post("/api/mss/clear-counters",{});M.rate={};M.prevT=0;load(true)}catch(e){alert("Could not clear the counters: "+e.message)}}
+async function post(path,body){
+  if(!CSRF){const s=await (await fetch("/api/session",{credentials:"same-origin"})).json();CSRF=s.csrf}
+  const r=await fetch(path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":CSRF||""},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+function editBar(d){
+  const p=d.pending;
+  if(p)return `<div class="note pend"><b>A traffic-policy change is waiting for confirmation</b> (applied by ${esc(p.user)}). EOS rolls it back automatically in <b id="pleft" data-until="${Date.now()+p.left*1000}">${fmtLeft(p.left)}</b> unless it is confirmed. Check that traffic still flows, then <button class="btn primary" id="pconf">Confirm</button></div>`;
+  if(!canEdit())return "";
+  if(window.pgSaveState)pgSaveState(d.unsaved);
+  if(M.draft!=null)return `<div class="note draft"><b>${M.edits.length} change${M.edits.length===1?"":"s"} not on the switch yet</b> <span class="muted" style="font-size:12.5px">(marked in the tables below)</span><div class="muted" style="font-size:12.5px;margin:4px 0">${M.edits.map(esc).join(" · ")}</div><button class="btn primary" id="drev">Apply to switch…</button> <button class="btn" id="ddis">Undo all</button></div>`;
+  return "";
+}
+/* Strata platforms (7050X3, 720D*, 720XP, 722XPM, 7010TX) need 'ip routing' and the
+   transforms line before traffic-policies work */
+function strataNote(d){
+  if(!d.strata)return "";
+  const sd=shownData(),hasT=draftLines().some(l=>l.trim()===TRANSFORMS),noRt=d.ipRouting===false;
+  if(d.transforms&&d.transformsNeedReload)return `<div class="note warn"><b>Reload needed.</b> The <span class="mono">${TRANSFORMS}</span> line was added after the switch last started: it takes effect after a reload. Save the configuration and reload the switch, then policies can be applied to a VRF.</div>`;
+  if((d.transforms||hasT)&&!noRt)return "";
+  const miss=[...(noRt?["ip routing"]:[]),...(d.transforms||hasT?[]:["traffic-policies","   "+TRANSFORMS])];
+  return `<div class="note warn"><b>This platform needs this configuration for MSS:</b><pre class="mono" style="margin:6px 0">${esc(miss.join("\n"))}</pre>`+
+    (noRt?`<div style="font-size:12.5px;margin:4px 0"><span class="muted">IP routing is turned on in Global Config, not here.</span> <a class="btn small" href="/system#routing-default" style="text-decoration:none">${canEdit()?"Turn on IP routing":"Open IP routing"} in Global Config &rarr;</a></div>`:"")+
+    (!d.transforms&&!hasT?`<div class="muted" style="font-size:12.5px;margin:4px 0">The transforms line takes effect only after a reload: apply it on its own, save the configuration and reload the switch before applying a policy to a VRF.</div>`:"")+
+    (!d.transforms&&!hasT&&canEdit()?`<button class="btn" id="addT">Add the transforms line to the changes</button>`:"")+`</div>`}
+function addTransforms(L){if(L.some(l=>l.trim()===TRANSFORMS))return false;
+  let h=L.findIndex(l=>l.trim()==="traffic-policies");if(h<0){L.splice(0,L.length,...L.filter(l=>l.trim()));L.unshift("traffic-policies");h=0}
+  L.splice(h+1,0,IND+TRANSFORMS,IND+"!");return true}
+/* --- interface override: an interface policy that replaces the VRF policy there --- */
+/* --- help: what the MSS terms mean (help matters a lot on this page) --- */
+const MHELP={
+ intro:["How MSS works",`<p><b>MSS (Multi-Domain Segmentation Services)</b> decides which traffic may pass between groups of addresses <i>inside</i> the network (for example: cameras may reach the recorder, guests may not reach the servers), directly on the access switch, in hardware, at line rate.</p>
+  <p>The pieces, from the outside in:</p>
+  <ol style="margin:0 0 8px 18px;line-height:1.6">
+   <li><b>VRF</b>: the routing domain. A policy is applied to a VRF and then checks all traffic that <i>enters</i> the switch on ports of that VRF. One policy per VRF.</li>
+   <li><b>Policy</b>: a named, ordered list of rules. It does nothing until it is applied to a VRF (or to an interface as an override).</li>
+   <li><b>Rule</b>: "traffic from <i>source</i> to <i>destination</i> using <i>services</i>, do <i>action</i>". Rules are checked <b>top to bottom and the first rule that matches decides</b>; later rules are not looked at.</li>
+   <li><b>Static group</b>: a named list of addresses (or of ports / protocols, for services) that rules refer to. Change the group, and every rule that uses it follows.</li>
+  </ol>
+  <p><b>Default rules</b>: every policy ends with <span class="mono">ipv4-all-default</span> and <span class="mono">ipv6-all-default</span>. They match whatever no other rule matched. Their action is <i>forward</i> unless you change it: set it to <i>drop</i> to allow only what the rules above allow (an allow-list).</p>
+  <p><b>Stateless</b>: the switch does not remember connections. If A may open connections to B, the answers from B to A must be allowed too, so a rule usually needs a <b>return rule</b> (the "bidirectional" option adds <span class="mono">NAME-reverse</span> with source and destination swapped).</p>
+  <p><b>Changing</b>: your edits are marked in the tables until you press <b>Apply to switch</b>. The switch then shows the exact diff, applies it with a rollback timer, and undoes it by itself unless you press <b>Confirm</b>, so a mistake that cuts your access fixes itself. Finally <b>Save config</b> keeps it after a reload.</p>`],
+ policy:["Policy",`<p>A <b>policy</b> is a named, ordered list of rules. On its own it does nothing: it starts checking traffic only when it is <b>applied to a VRF</b> ("Apply to VRF…"), or to an interface as an override.</p>
+  <p>A VRF has one policy. More than one policy is needed only when there are several VRFs that need different rules, or when some interfaces (an uplink, for example) need different treatment through an override.</p>
+  <p>"not applied: has no effect" means no VRF or interface uses the policy yet.</p>`],
+ rule:["Rule",`<p>A <b>rule</b> matches traffic by <b>source</b>, <b>destination</b> and <b>services</b> (protocol and ports) and then does its <b>action</b>:</p>
+  <ul style="margin:0 0 8px 18px;line-height:1.6"><li><b>forward</b>: let it through</li><li><b>drop</b>: discard it</li><li><b>redirect</b>: send it to another next hop (for example a firewall) instead of the normal route</li></ul>
+  <p><b>Order matters</b>: the switch checks the rules from the top (#1) down, and the <b>first match wins</b>. Put specific rules above general ones: a "drop guests to everything" rule placed above "allow guests to DNS" would also drop the DNS traffic.</p>
+  <p>Fields left as <i>any</i> match everything. <b>Count</b> adds a hit counter (Packets / Bytes / Rate columns). Rules marked ↩ are return rules of a bidirectional rule.</p>
+  <p class="muted" style="font-size:12.5px">Scale (Arista MSS data sheet, max rules in one direction; the real number depends on many other parameters): 750 series 14,000; 720XPM, 722XPM, 720DP/DT-48S, 7010TX 5,500; 720DP-24ZS/48ZS, 720DF, 720XP 3,500; 7050X3 about 2,650; 7280R3/R3A, 7500R3, 7800R3, 7289R3A 12,000 (64 GB memory) or 4,000 (8 GB).</p>`],
+ group:["Static group",`<p>A <b>static group</b> (in EOS: a <i>field-set</i>) is a named list that rules refer to:</p>
+  <ul style="margin:0 0 8px 18px;line-height:1.6"><li><b>IPv4 / IPv6 addresses</b>: hosts and subnets, e.g. all cameras <span class="mono">10.20.0.0/24</span></li><li><b>Services</b>: protocols and ports, e.g. RTSP = TCP 554</li></ul>
+  <p>Rules use groups instead of single addresses, so adding a camera means adding one address to the group, not changing rules. A group with "source controller" is filled by CloudVision; its addresses are read live from the switch.</p>
+  <p>On many platforms the switch summarises groups in hardware, so large groups cost little TCAM space.</p>`],
+ vrf:["Where policies are applied",`<p>A policy is applied to a <b>VRF</b> with <span class="mono">vrf NAME / traffic-policy input POLICY physical</span>: it then checks traffic <b>entering</b> the switch on all physical ports whose layer-3 interface is in that VRF. "input" = ingress only; traffic leaving the switch is not checked again.</p>
+  <p>On 720 / 722 / 7010 / 7050X3 switches this needs <span class="mono">ip routing</span> and the <span class="mono">transforms interface prefix common source-destination</span> line, which takes effect only after a reload.</p>`],
+ other:["Other settings",`<p>Lines under <span class="mono">traffic-policies</span> that are not policies, groups or VRF bindings, shown as they are in the running-config.</p>
+  <p>The most common one is <span class="mono">transforms interface prefix common source-destination</span>. On some platforms it is <b>mandatory</b>: on 720DP / 720DT / 720DF / 720XP / 720XPM, 722XPM, 7010TX and 7050X3 switches MSS policies are not programmed in hardware without it (these switches also need <span class="mono">ip routing</span>). It takes effect only after a reload: add it on its own, save the configuration and reload the switch, before applying a policy to a VRF. Do not remove it while policies are applied.</p>`],
+ override:["Interface override",`<p>Normally every port uses the policy of its VRF. An <b>override</b> gives one interface (an Ethernet port or a port-channel) its own policy instead, with <span class="mono">traffic-policy input POLICY fallback traffic-policy none</span>.</p>
+  <p>Typical use: uplinks to the core or MLAG peer links, where the traffic was already checked on the access port where it entered. Applying a policy that has only the default rules there lets all traffic through.</p>`]};
+function mh(k){return `<button class="btn sm hb" data-mh="${k}" title="What is this?" style="padding:0 7px;border-radius:50%;font-weight:700;text-transform:none">?</button>`}
+function showMHelp(k){const [t,b]=MHELP[k];modal(`<h3>${t}</h3><div style="font-size:13.5px;line-height:1.55">${b}</div><div class="mbtns"><button class="btn" data-close>Close</button></div>`)}
+function addRow(btn,cols){return btn?`<tr class="addrow"><td colspan="${cols}" style="border-bottom:0">${btn}</td></tr>`:""}
+const HELPTEXT=k=>MHELP[k][1];
+/* Help mode (same as the ports page): with "Help: on", hovering a card title shows its explanation */
+function ht(title,k){return `<span class="ht" data-hk="${k}">${title}</span>`}
+function helpOn(){return document.body.classList.contains("helpon")}
+function setHelp(on){document.body.classList.toggle("helpon",on);const b=$("#helpBtn");b.classList.toggle("on",on);b.textContent=on?"Help: on":"Help: off";
+  try{localStorage.setItem("eosview-help",on?"1":"0")}catch(e){}if(!on)$("#tip").classList.add("hidden")}
+$("#helpBtn").onclick=()=>setHelp(!helpOn());
+document.addEventListener("mouseover",e=>{if(!helpOn())return;const q=e.target.closest&&e.target.closest("[data-hk]");if(!q)return;
+  const t=$("#tip");t.innerHTML=HELPTEXT(q.dataset.hk);t.classList.remove("hidden");
+  const r=q.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
+  let x=Math.min(r.left,innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);t.style.left=Math.max(8,x)+"px";t.style.top=y+"px"});
+document.addEventListener("mouseout",e=>{if(e.target.closest&&e.target.closest("[data-hk]"))$("#tip").classList.add("hidden")});
+{let on=true;try{on=localStorage.getItem("eosview-help")!=="0"}catch(e){}setHelp(on)}
+
+function introCard(){let open=false;try{open=localStorage.getItem("eosview-mss-intro")==="open"}catch(e){}
+  return `<details class="card" id="intro" ${open?"open":""}><summary style="cursor:pointer;padding:12px 16px;font-weight:600">How MSS works: VRF → policy → rules → groups</summary><div class="body" style="font-size:13.5px;line-height:1.55;max-width:980px">${MHELP.intro[1]}</div></details>`}
+document.addEventListener("toggle",e=>{if(e.target.id==="intro")try{localStorage.setItem("eosview-mss-intro",e.target.open?"open":"closed")}catch(x){}},true);
+/* policies EOS could not install in hardware (show traffic-policy interface errors) */
+function errNote(){const e=(M.data&&M.data.errors)||[];if(!e.length)return "";
+  return `<div class="note err"><b>Not active in hardware:</b> the switch could not install ${e.length===1?"this policy":"these policies"} (TCAM space or an unsupported match / action; see <span class="mono">show traffic-policy interface errors</span>).<ul style="margin:6px 0 0 18px">${e.map(x=>`<li><b class="mono">${esc(x.policy)}</b> (${esc(x.family)})${x.vrfs.length?" on VRF "+esc(x.vrfs.join(", ")):""}${x.intfs.length?" on "+esc(x.intfs.length>8?x.intfs.length+" interfaces":x.intfs.join(", ")):""}</li>`).join("")}</ul></div>`}
+function ovrCard(){
+  const D=M.data,os=D.overrideSupport||{},ov=D.overrides||[],E=canEdit()&&os.ok;
+  if(!os.ok&&!ov.length)return `<section class="card"><h2>${ht("Interface overrides","override")}</h2><div class="body muted" style="font-size:13px">${esc(os.why||"Interface override is not available here.")}${/needs EOS/i.test(os.why||"")?" "+pgUpLink():""}</div></section>`;
+  return `<section class="card"><h2>${ht("Interface overrides","override")}</h2>
+   <div class="body muted" style="font-size:12.5px;padding-bottom:0">An interface listed here is checked by its own policy instead of the policy of its VRF (for example uplinks or MLAG peer links). A policy with only the default rules lets all traffic through.</div>
+   <div class="wrap"><table><thead><tr><th>Interface</th><th>Policy instead of the VRF policy</th>${E?"<th></th>":""}</tr></thead><tbody>
+   ${ov.map(o=>`<tr><td class="mono">${esc(o.iface)}</td><td>${esc(o.policy)}${o.fallback?"":' <span class="muted" style="font-size:12px">(interface policy, no fallback setting)</span>'}</td>${E?`<td><button class="btn sm del" data-ro="${esc(o.iface)}" title="Remove the override: the VRF policy applies again">✕</button></td>`:""}</tr>`).join("")||`<tr><td colspan="3" class="muted">No interface overrides: every interface uses the policy of its VRF</td></tr>`}
+   ${addRow(E?`<button class="btn sm" id="addOvr">+ Override interfaces…</button>`:"",3)}</tbody></table></div></section>`}
+function ovrForm(){
+  if(M.draft!=null)return alert("Apply or undo the policy changes first: an override can only use a policy that is already on the switch.");
+  const pols=(M.data.policies||[]).map(p=>p.name);
+  if(!pols.length)return alert("Create and apply a policy first.");
+  modal(`<h3>Override interfaces</h3>
+   <div class="fgrid"><label>Interfaces<input id="oi" class="mono" placeholder="Ethernet49-52, Port-Channel1"></label>
+    <label>Policy<select id="op">${pols.map(p=>`<option>${esc(p)}</option>`).join("")}</select></label></div>
+   <div class="muted" style="font-size:12px">Sets <span class="mono">traffic-policy input POLICY fallback traffic-policy none</span> on each interface (Ethernet ports and port-channels, routed or bridged). The interface then uses this policy instead of the VRF policy.</div>
+   <div class="err" id="oerr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="ook">Review…</button></div>`);
+  $("#ook").onclick=()=>{const i=val("#oi");if(!i)return $("#oerr").textContent="Type one or more interfaces";ovrReview({interfaces:i,policy:$("#op").value},"Override "+i+" with "+$("#op").value)}}
+function removeOvr(iface){ovrReview({interfaces:iface,policy:""},"Remove the override on "+iface)}
+async function ovrReview(body,title){
+  modal(`<h3>${esc(title)}</h3><div class="muted">Asking the switch for the diff (configuration session, nothing is applied)…</div>`);
+  let r;try{r=await post("/api/mss/override/preview",body)}catch(e){return modal(`<h3>${esc(title)}</h3><pre class="mono">${esc(e.message)}</pre><div class="mbtns"><button class="btn" data-close>Close</button></div>`)}
+  if(!r.diff.trim())return modal(`<h3>No change</h3><div>The switch is already configured like this.</div><div class="mbtns"><button class="btn" data-close>Close</button></div>`);
+  modal(`<h3>${esc(title)}</h3><div class="diff mono">${diffHtml(r.diff)}</div>
+    <label style="display:flex;gap:8px;align-items:center">Automatic rollback after <select id="om"><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="0">No rollback: apply at once</option></select></label>
+    <div class="err" id="oaerr"></div><div class="mbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="oaok">Apply with rollback timer</button></div>`);
+  $("#om").onchange=()=>{$("#oaok").textContent=$("#om").value==="0"?"Apply now (no rollback)":"Apply with rollback timer"};
+  $("#oaok").onclick=async()=>{if($("#om").value==="0"&&!confirm("Apply without an automatic rollback?"))return;$("#oaok").disabled=true;
+    try{await post("/api/mss/override/apply",{...body,minutes:+$("#om").value});closeModal();load(true)}catch(e){$("#oaerr").textContent=e.message;$("#oaok").disabled=false}}}
+function fmtLeft(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+setInterval(()=>{const e=$("#pleft");if(!e)return;const s=(+e.dataset.until-Date.now())/1000;e.textContent=fmtLeft(s);if(s<=0)load(true)},1000);
+function canEdit(){return M.data&&(M.data.privilege||0)>=15&&!M.data.pending}
+function wireEdit(){
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on("#pconf",confirmPending);
+  on("#msave",async()=>{$("#msave").disabled=true;try{await post("/api/save",{});load(true)}catch(e){alert(e.message);$("#msave").disabled=false}});on("#drev",review);on("#ddis",()=>{if(confirm("Undo all changes that are not on the switch yet?")){M.draft=null;M.view=null;M.edits=[];render()}});
+  on("#addRule",()=>ruleForm((draftNames().pol[0])||"",null));on("#addFs",()=>fsForm(null));on("#addPol",()=>polForm());
+  document.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>vrfForm(b.dataset.av));
+  on("#addT",()=>{const L=draftLines();if(addTransforms(L))setDraft(L,"Enable "+TRANSFORMS)});
+  on("#addOvr",ovrForm);
+  on("#wzGo",wizStart);on("#wzGo2",wizStart);
+  document.querySelectorAll("[data-ro]").forEach(b=>b.onclick=()=>removeOvr(b.dataset.ro));
+  document.querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>polForm(b.dataset.ep));
+  document.querySelectorAll("[data-dp]").forEach(b=>b.onclick=()=>deletePolicy(b.dataset.dp));
+  document.querySelectorAll("[data-uv]").forEach(b=>b.onclick=()=>unbindVrf(b.dataset.uv));on("#editText",textForm);on("#clrCnt",clearCounters);
+  // a bidirectional return rule is edited through its main rule
+  document.querySelectorAll("[data-er]").forEach(b=>b.onclick=()=>{const L=draftLines(),P=findPolicy(L,b.dataset.p),r=b.dataset.er,m=r.replace(/-reverse$/,"");
+    ruleForm(b.dataset.p,m!==r&&findRule(L,P,m)>=0?m:r)});
+  document.querySelectorAll("[data-dr]").forEach(b=>b.onclick=()=>deleteRule(b.dataset.p,b.dataset.dr));
+  document.querySelectorAll("[data-ef]").forEach(b=>b.onclick=()=>fsForm(b.dataset.ef));
+  document.querySelectorAll("[data-df]").forEach(b=>b.onclick=()=>deleteFs(b.dataset.df));
+}
+function updAgo(){if(M.t)$("#upd").textContent="Updated "+Math.round((Date.now()-M.t)/1000)+"s ago"}
+setInterval(updAgo,1000);
+$("#refresh").onclick=()=>{$("#refresh").disabled=true;load(true).finally(()=>setTimeout(()=>$("#refresh").disabled=false,3000))};
+load();
+/*__NAV__*/
+document.addEventListener("pgsaved",()=>load(true));
+/*__BTNHELP__*/
+</script>
+</body>
+</html>

@@ -1,0 +1,1954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EOSView</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f8f9fb; --text:#1b1f24; --muted:#5f6b7a; --line:#dde1e6;
+  --accent:#2563eb; --accent-weak:#dbe6fd; --danger:#c62828; --ok:#1f9d55; --warn:#d97706;
+  --chassis:#2a2e33; --chassis2:#1f2226; --chassis-line:#3b4047; --silk:#c9ced6;
+  --p-up:#22c55e; --p-down:#4b5563; --p-admin:#f59e0b; --p-err:#ef4444; --p-sel:#60a5fa;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  --fp-bg1:#f3f3f5; --fp-bg2:#e7e7eb; --fp-line:#c8c8ce; --fp-tile:#ffffff; --fp-tile-line:#d2d2d8; --fp-label:#52525b; --fp-muted:#a1a1aa;
+  --fp-model:#1e3a8a; --fp-up:#5cb85c; --fp-down:#a8adb5; --fp-sel-bg:#e8f0fe;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+    --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --panel:#171b21; --panel2:#1c2129; --text:#e6e9ee; --muted:#95a0ae; --line:#2a3039;
+  --accent:#5b8def; --accent-weak:#1d2a44; --danger:#f05252; --ok:#34c77b; --warn:#f0a43a;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+    --fp-bg1:#262a31; --fp-bg2:#1f2329; --fp-line:#3a3f47; --fp-tile:#30353d; --fp-tile-line:#454b55; --fp-label:#b4bac3; --fp-muted:#6b7280;
+    --fp-model:#9db8f2; --fp-up:#5cb85c; --fp-down:#6b7280; --fp-sel-bg:#24344f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+/* page change: the header stays in place, only the content fades (browsers with
+   cross-document view transitions; others just load the page) */
+@view-transition{navigation:auto}
+header{view-transition-name:pghdr}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .host{font-weight:650;font-size:16px}
+header .meta{color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
+header .spacer{flex:1}
+.statusbar{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.pollctl{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
+.pollctl b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.pollctl select{padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);margin-left:4px}
+.btn.small{padding:4px 10px;font-size:12.5px}
+.gauges{display:flex;gap:22px;align-items:center;flex-wrap:wrap;max-width:1500px}
+.gauge{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.gauge .bar{width:110px;height:7px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.gauge .bar i{display:block;height:100%;border-radius:4px}
+.gauge b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;min-width:38px}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn:hover{background:var(--panel2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.unsaved{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:600}
+.btn.unsaved:hover{filter:brightness(1.08);background:var(--warn)}
+.btn:disabled{opacity:.5;cursor:default}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+main{padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;max-width:1500px;margin:0 auto}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.card h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.face{padding:14px;grid-column:1/-1}
+.face-top{display:flex;align-items:center;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.legend b{color:var(--text);font-weight:600}
+.legend .lf{cursor:pointer;border-radius:999px;padding:1px 7px;margin:-1px -7px;border:1px solid transparent}
+.legend .lf:hover{background:var(--panel2)}
+.legend .lf.on{background:var(--accent-weak);border-color:var(--accent);color:var(--accent)}
+.svgwrap{overflow-x:auto}
+svg.panel{display:block;width:100%;min-width:760px;height:auto;user-select:none}
+svg .port{cursor:pointer}
+svg .port:hover .body{stroke:var(--accent);stroke-width:1.6}
+.tablecard{padding:0;overflow:hidden}
+.tablebar{display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.tablebar input[type=search]{flex:1;min-width:160px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;background:var(--panel)}
+.chip.on{background:var(--accent-weak);border-color:var(--accent);color:var(--accent)}
+.tscroll{max-height:520px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel2);font-weight:600;color:var(--muted);font-size:12px;z-index:1}
+tr{cursor:pointer}
+tbody tr:hover{background:var(--panel2)}
+tbody tr.sel{background:var(--accent-weak)}
+td.trunc{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.table-wrap table{table-layout:auto}
+.side{padding:14px;display:flex;flex-direction:column;gap:14px;align-self:start}
+.side .empty{color:var(--muted);padding:18px 0;text-align:center}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:13px}
+.kv div:nth-child(odd){color:var(--muted)}
+.form{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.form input,.form select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--panel2);padding:6px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff}
+#viewSeg button{padding:4px 14px;font-size:12.5px;font-weight:600;white-space:nowrap}
+@keyframes fanspin{to{transform:rotate(360deg)}}
+#rbProg{z-index:60}
+#rbProg ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+#rbProg li{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted)}
+#rbProg li .ic{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+#rbProg li.run{color:var(--text);font-weight:600}
+#rbProg li.run .ic{border-color:var(--warn);border-top-color:transparent;animation:fanspin .9s linear infinite}
+#rbProg li.done{color:var(--text)}
+#rbProg li.done .ic{border-color:var(--ok);background:var(--ok);color:#fff}
+#rbProg li.fail .ic{border-color:var(--danger);background:var(--danger);color:#fff}
+#rbProg li small{display:block;font-weight:400;color:var(--muted)}
+#rbProg .clk{font:600 28px/1 ui-monospace,Menlo,monospace;color:var(--warn)}
+.swbusy{position:sticky;top:8px;z-index:2;display:flex;gap:14px;align-items:center;padding:14px 16px;border:2px solid var(--warn);border-radius:10px;background:var(--panel);background:color-mix(in srgb,var(--warn) 14%,var(--panel));font-size:13px;line-height:1.45}
+.swbusy b.t{display:block;font-size:16px;margin-bottom:2px}
+.swbusy .spin{flex:none;width:30px;height:30px;border:4px solid color-mix(in srgb,var(--warn) 30%,transparent);border-top-color:var(--warn);border-radius:50%;animation:fanspin 0.9s linear infinite}
+.swbusy .clk{flex:none;margin-left:auto;font:600 22px/1 ui-monospace,Menlo,monospace;color:var(--warn)}
+.swbusy.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--panel))}
+.swbusy.err{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,var(--panel))}
+.swbusy.ok .spin,.swbusy.err .spin,.swbusy.ok .clk,.swbusy.err .clk{display:none}
+.fanrot{transform-box:fill-box;transform-origin:center;animation:fanspin linear infinite}
+@media (prefers-reduced-motion:reduce){.fanrot{animation:none}}
+.preview{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;white-space:pre-wrap;min-height:20px;color:var(--muted)}
+.grp{font-size:13px;font-weight:650;color:var(--text);margin-top:4px}
+details.adv>summary{cursor:pointer;padding-top:10px;border-top:1px solid var(--line);list-style:revert}
+details.adv .advbody{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.sect{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-top:4px;padding-top:8px;border-top:1px dashed var(--line)}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions .btn{font-size:12.5px;padding:5px 10px}
+.warnbox{border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:6px;padding:8px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.warnbox .chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:12.5px}
+.warnbox .chk input{width:auto;margin:0}
+.preview.bad{color:var(--danger);border-color:var(--danger)}
+details.rc summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+details.rc pre{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;margin:6px 0 0;overflow:auto;max-height:260px}
+.cli{grid-column:1/-1;padding:14px;display:flex;flex-direction:column;gap:10px}
+.clibar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg.small button{padding:4px 12px;font-size:12.5px}
+#cliIn{width:100%;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:13px;line-height:1.5}
+#cliOut{margin:0;background:#0d1117;color:#d1d7e0;border-radius:8px;padding:12px;font-size:12.5px;max-height:420px;overflow:auto;white-space:pre-wrap}
+#cliOut.bad{box-shadow:inset 3px 0 0 var(--danger)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.form input,.form select{width:100%;min-width:0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;box-shadow:var(--shadow);z-index:40;max-width:90vw}
+.toast.err{background:var(--danger);color:#fff}
+.banner{background:var(--danger);color:#fff;padding:8px 20px;font-size:13px}
+.banner.pending{background:var(--warn);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner.pending .btn{background:#fff;color:#7c2d12;border-color:#fff;font-weight:600}
+.helpon .lt.hashelp,.helpon .sect.hashelp{text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:help}
+.btn.on{background:var(--accent-weak);border-color:var(--accent);color:var(--accent)}
+.mgmtport{cursor:pointer}
+table.nod1x .d1x{display:none}
+.d1x .d1t{display:inline-block;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;cursor:help}
+.tools{display:flex;gap:8px;align-items:center;margin-left:18px}
+.tools input{padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);width:170px;font-size:12.5px}
+#findForm{position:relative}
+.fsug{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:420px;max-width:92vw;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;font-size:12.5px}
+.fsug .r{display:grid;grid-template-columns:130px 110px 50px 1fr;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.fsug .r:hover,.fsug .r.on{background:var(--accent-weak,#dbe6fd)}
+.fsug .r b{background:color-mix(in srgb,var(--warn) 30%,transparent);color:inherit;font-weight:600;border-radius:2px}
+.fsug .f{padding:6px 8px 4px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--line);margin-top:3px}
+.fsug .m{padding:8px;color:var(--muted)}
+@media (max-width:600px){.fsug{min-width:0;width:92vw}.fsug .r{grid-template-columns:1fr 1fr}}
+details.adv.sub>summary{border-top:1px dashed var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.gclick{cursor:pointer;border-radius:6px;padding:2px 6px;margin:-2px -6px}.gclick:hover{background:var(--panel2)}
+.gtable{width:100%;border-collapse:collapse;font-size:13px}
+.gtable td,.gtable th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.gtable a{color:var(--accent);cursor:pointer}
+#gModal .card{max-height:calc(100vh - 80px)}
+#gBody{overflow:auto;min-height:0;flex:1 1 auto}
+.logbox{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;max-height:60vh;overflow:auto;white-space:pre-wrap;margin:0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:25;padding:40px 16px;overflow:auto}
+.modal .card{width:min(760px,100%);padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.modal h2{margin:0;font-size:18px;display:flex;align-items:center;gap:10px}
+.modal h4{margin:4px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.modal table{width:100%;border-collapse:collapse;font-size:13px}
+.modal td,.modal th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.modal td.r{text-align:right;white-space:nowrap}
+.bar{height:10px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.new{background:var(--warn)}
+.bar i.bad{background:var(--danger)}
+.swgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.swgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+.swgrid input{padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);min-width:0}
+.swmsg{font-size:13px;min-height:18px}
+.swmsg.ok{color:var(--ok)}.swmsg.err{color:var(--danger)}
+.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--accent-weak);color:var(--accent);margin-left:6px}
+.dangerbox{border:1px solid var(--danger);border-radius:6px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:8px}
+@media (max-width:600px){.swgrid{grid-template-columns:1fr}}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:30}
+#login form{width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:26px;display:flex;flex-direction:column;gap:12px}
+#login h2{margin:0 0 4px;font-size:20px}
+#loginBanner{padding:10px 12px;border-left:3px solid var(--warn);border-radius:4px;background:var(--panel2);font-size:12.5px;line-height:1.5;color:var(--text);max-height:220px;overflow:auto}
+#loginBanner p{margin:0 0 6px}#loginBanner p:last-child{margin:0}
+#authDown{padding:12px;border-left:3px solid var(--danger);border-radius:4px;background:var(--panel2);font-size:13px;line-height:1.5}
+#authDown b{display:block;margin-bottom:4px}
+#authDown ul{margin:4px 0 8px;padding-left:18px}
+#authDown pre{margin:6px 0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:12.5px;overflow:auto;user-select:all}
+#authDown .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#login input{padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+#login .err{color:var(--danger);font-size:13px;min-height:18px}
+.hidden{display:none !important}
+.tip{position:fixed;pointer-events:none;background:#111827;color:#f3f4f6;font-size:12px;padding:8px 11px;border-radius:6px;z-index:25;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.tip b{color:#fff}
+.tip table td{padding:1px 0 1px 14px;border:0;background:none;color:inherit;height:auto}.tip table td:first-child{padding-left:0}
+.tiph{font-weight:650;font-size:12.5px;margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,.12)}
+.tipkv{display:grid;grid-template-columns:auto minmax(0,320px);gap:3px 14px}
+.tipkv>span{white-space:normal;overflow-wrap:anywhere}
+.tip.text{white-space:normal;max-width:420px;overflow-wrap:anywhere}
+.tipkv>span:nth-child(odd){color:#9ca3af}
+.badge{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <form class="card" id="loginForm" autocomplete="on">
+    <h2>EOSView</h2>
+    <div style="color:var(--muted);font-size:13px">Sign in with your switch account</div>
+    <div id="loginBanner" class="hidden"></div>
+    <div id="authDown" class="hidden"></div>
+    <input id="lu" name="username" placeholder="Username" autocomplete="username" required>
+    <input id="lp" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <div class="err" id="lerr"></div>
+    <button class="btn primary" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <div id="banner" class="banner hidden"></div>
+  <div id="pendBanner" class="banner pending hidden"></div>
+  <header>
+    <div class="host" id="hHost">—</div>
+    <div class="meta">
+      <span id="hModel"></span><span id="hEos"></span><span id="hSerial"></span><span id="hUp"></span>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="saveBtn" title="copy running-config startup-config">Save config</button>
+    <button class="btn" id="helpBtn" type="button" data-menu title="Show an explanation when hovering over field titles and buttons">Help: on</button>
+    <button class="btn" id="themeBtn" type="button" data-menu title="Toggle light / dark">Theme</button>
+    <button class="btn hidden" id="swBtn" type="button" data-menu title="Upgrade the EOS software of this switch (privilege 15)">Upgrade EOS</button>
+    <button class="btn" id="rlBtn" type="button" data-menu disabled title="Restart the switch (privilege 15)">Reload switch</button>
+    <button class="btn" id="logoutBtn" type="button">Sign out</button>
+  </header>
+  <div class="statusbar"><div class="gauges" id="gauges"></div>
+    <div class="tools"><form id="findForm" autocomplete="off"><input type="search" id="findQ" placeholder="Find MAC / IP…" spellcheck="false"></form>
+      <button class="btn small hidden" id="macBtn" type="button">MAC / ARP</button>
+      <button class="btn small hidden" id="logBtn" type="button">Logs</button></div>
+    <span style="flex:1"></span>
+    <div class="pollctl"><span>Updated <b id="ago">—</b></span>
+      <label>Polling <select id="pollSel" title="Shared by all users of this switch">
+        <option value="5">every 5s</option><option value="10">every 10s</option><option value="30">every 30s</option>
+        <option value="60">every 60s</option><option value="0">manual</option></select></label>
+      <button class="btn small" id="refreshBtn" type="button" title="Full refresh: read everything from the switch now (disabled for 5 seconds after use)" aria-label="Refresh">↻</button></div></div>
+  <main>
+    <section class="card face">
+      <div class="face-top">
+        <div class="seg" id="viewSeg" style="flex:0 0 auto"><button type="button" data-v="front" class="on">Front</button><button type="button" data-v="rear" title="Power supplies and fans">Rear</button></div>
+        <span class="badge" id="tplName"></span>
+        <div class="legend" id="legend"></div>
+        <div class="spacer" style="flex:1"></div>
+        <span class="meta" id="faceHint" style="color:var(--muted);font-size:12px">Click to select · Ctrl/Shift-click for several</span>
+      </div>
+      <div class="svgwrap"><svg class="panel" id="panel"></svg></div>
+    </section>
+    <section class="card tablecard">
+      <div class="tablebar">
+        <input type="search" id="q" placeholder="Filter by port, description, VLAN, neighbor…">
+        <span class="chip on" data-f="all">All</span>
+        <span class="chip" data-f="connected">Up</span>
+        <span class="chip" data-f="notconnect">Down</span>
+        <span class="chip" data-f="disabled">Shutdown</span>
+        <span class="chip" data-f="errdisabled">Err-disabled</span>
+        <span class="chip hidden" data-f="poe" title="Ports powering a device">PoE</span>
+        <span class="chip" data-f="errors" title="Ports with errors (red dot on the front panel)">Errors</span>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr><th>Port</th><th>Status</th><th>Description</th><th>Mode</th><th class="d1x" title="802.1X state (number of authenticated hosts)">802.1X</th><th>VLAN</th><th>Speed</th><th>PoE</th><th title="Average over the interface load-interval (5 minutes by default)">Rx / Tx</th><th>Neighbor</th><th title="Errors in the last 5 minutes (total since the counters were cleared in brackets). Hover a number for details.">Errors</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+    <aside class="card side" id="side"></aside>
+    <section class="card cli">
+      <div class="clibar">
+        <h3>CLI</h3>
+        <div class="seg small" id="cliMode"><button type="button" data-v="exec" class="on">Exec</button><button type="button" data-v="config">Configure</button></div>
+        <span class="meta" id="cliHint" style="color:var(--muted);font-size:12.5px">Exec mode (show / clear …) as your user.</span>
+        <span style="flex:1"></span>
+        <button class="btn" id="cliInsert" type="button" title="Insert an interface line for the selected ports">Insert selected ports</button>
+        <button class="btn" id="cliClear" type="button">Clear output</button>
+        <button class="btn primary" id="cliRun" type="button" title="Ctrl/Cmd + Enter">Run</button>
+      </div>
+      <textarea id="cliIn" class="mono" rows="5" spellcheck="false" placeholder="show interfaces status&#10;show spanning-tree&#10;show ip interface brief"></textarea>
+      <pre id="cliOut" class="mono hidden"></pre>
+    </section>
+  </main>
+</div>
+<div id="rbProg" class="modal hidden" role="dialog" aria-live="polite">
+  <div class="card">
+    <h2 id="rbTitle">Reloading</h2>
+    <div style="display:flex;align-items:center;gap:12px"><span class="clk" id="rbClk">0:00</span><span id="rbHint" style="font-size:13px;color:var(--muted)"></span></div>
+    <ol id="rbSteps"></ol>
+    <div id="rbEnd" style="display:flex;gap:10px;justify-content:flex-end"></div>
+  </div>
+</div>
+<div id="swModal" class="modal hidden">
+  <div class="card">
+    <h2>Upgrade EOS <span style="flex:1"></span><button class="btn small" id="swClose" type="button">Close</button></h2>
+    <div id="swBusy" class="swbusy hidden" role="status" aria-live="polite"><span class="spin"></span><div><b class="t"></b><span class="d"></span></div><span class="clk">0:00</span></div>
+    <div id="swInfo" style="font-size:13px"></div>
+    <h4>Flash</h4>
+    <div class="bar" id="swBar"></div>
+    <div class="meta" id="swSpace" style="font-size:12.5px;color:var(--muted)"></div>
+    <h4>Images on flash</h4>
+    <table><thead><tr><th>File</th><th class="r">Size</th><th>Checksum</th><th></th></tr></thead><tbody id="swImgs"></tbody></table>
+    <h4>1. Upload a new image</h4>
+    <div class="swgrid">
+      <label>Image file (.swi)<input type="file" id="swFile" accept=".swi"></label>
+      <label>Expected MD5 or SHA-512 (optional)<input id="swSum" class="mono" placeholder="from arista.com, leave empty to skip" spellcheck="false" autocomplete="off"></label>
+    </div>
+    <div class="bar hidden" id="swProg"><i style="width:0"></i></div>
+    <div style="display:flex;gap:10px;align-items:center"><button class="btn primary" id="swUp" type="button" disabled>Upload</button><button class="btn hidden" id="swAbort" type="button" style="color:var(--danger)">Cancel upload</button><span class="swmsg" id="swUpMsg"></span></div>
+    <h4>2. Set the boot image</h4>
+    <div style="font-size:13px;color:var(--muted)">Use "Set as boot" in the table. This changes <span class="mono">boot system</span> (stored in boot-config, takes effect on the next reload).</div>
+    <h4>3. Reload</h4>
+    <div class="dangerbox">
+      <div>Choose how the switch restarts into the new boot image. Unsaved configuration changes are lost unless you save first.</div>
+      <label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swSave" checked style="width:auto"> Save running-config to startup-config first</label>
+      <div style="font-size:13px;font-weight:600;margin-top:4px">Reload type</div>
+      <label class="chk" style="display:flex;gap:8px;align-items:flex-start"><input type="radio" name="swMode" id="swModeSsu" value="ssu" style="width:auto;margin-top:3px"><span><b>Smart System Upgrade (SSU)</b> <span class="tag">recommended</span><br><span style="font-size:12.5px;color:var(--muted)" id="swSsuNote">reload fast-boot: the software restarts while ports keep forwarding traffic (usually under a second of loss).</span></span></label>
+      <label class="chk" style="display:flex;gap:8px;align-items:flex-start"><input type="radio" name="swMode" id="swModeNormal" value="normal" style="width:auto;margin-top:3px"><span><b>Normal reload</b><br><span style="font-size:12.5px;color:var(--muted)">All ports go down for several minutes and PoE devices lose power.</span></span></label>
+      <div id="swSsuBox"></div>
+      <div class="swgrid"><label><span>Type the hostname <b id="swHostHint" class="mono"></b> to confirm</span><input id="swConfirm" autocomplete="off" spellcheck="false"></label></div>
+      <div id="swSameWarn" class="hidden" style="font-size:13px;color:var(--warn);margin:0 0 8px"></div>
+      <div style="display:flex;gap:10px;align-items:center"><button class="btn" id="swReload" type="button" disabled style="border-color:var(--danger);color:var(--danger)">Reload now</button><span class="swmsg" id="swRlMsg"></span></div>
+    </div>
+  </div>
+</div>
+<div id="rlModal" class="modal hidden">
+  <div class="card" style="width:min(560px,100%)">
+    <h2>Reload switch <span style="flex:1"></span><button class="btn small" id="rlClose" type="button">Close</button></h2>
+    <div class="dangerbox">
+      <div>The switch restarts: all ports go down for several minutes, PoE devices lose power and EOSView is unreachable until the switch is back. Unsaved configuration changes are lost unless you save first.</div>
+      <div id="rlBoot" style="font-size:13px"></div>
+      <label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rlSave" checked style="width:auto"> Save running-config to startup-config first</label>
+      <div class="swgrid"><label><span>Type the hostname <b id="rlHostHint" class="mono"></b> to confirm</span><input id="rlConfirm" autocomplete="off" spellcheck="false"></label></div>
+      <div style="display:flex;gap:10px;align-items:center"><button class="btn" id="rlGo" type="button" disabled style="border-color:var(--danger);color:var(--danger)">Reload now</button><span class="swmsg" id="rlMsg"></span></div>
+    </div>
+  </div>
+</div>
+<div id="mgModal" class="modal hidden">
+  <div class="card">
+    <h2>Management port <span style="flex:1"></span><button class="btn small" id="mgClose" type="button">Close</button></h2>
+    <div class="tipkv" id="mgInfo" style="font-size:13px;grid-template-columns:auto 1fr"></div>
+    <div id="mgForm">
+      <h4>Change the management IPv4 address</h4>
+      <div class="warnbox" style="margin:8px 0">This address is how you reach this page. The change is made in a configuration session with a commit timer: open the GUI on the new address and press Confirm before the timer ends, otherwise the switch automatically restores the current address. The default gateway is not changed; if the new address is in another subnet, update the default route (CLI box) in the same window. Save the configuration after confirming.</div>
+      <div class="swgrid">
+        <label>New address / prefix<input id="mgIp" class="mono" placeholder="10.1.1.10/24" autocomplete="off" spellcheck="false"></label>
+        <label>Auto-rollback after<select id="mgMin"><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option></select></label>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="btn primary" id="mgApply" type="button">Apply with rollback timer</button><span class="swmsg" id="mgMsg"></span></div>
+    </div>
+  </div>
+</div>
+<div id="gModal" class="modal hidden"><div class="card">
+  <h2><span id="gTitle"></span><span style="flex:1"></span><button class="btn small" id="gClose" type="button">Close</button></h2>
+  <div id="gBody"></div></div></div>
+<div id="cvpModal" class="modal hidden"><div class="card" style="max-width:560px">
+  <h2>CloudVision<span style="flex:1"></span><button class="btn small" id="cvpClose" type="button">Close</button></h2>
+  <div style="padding:4px 16px 16px;line-height:1.5">This switch streams to CloudVision (TerminAttr is running). If it is managed by CloudVision, make configuration changes and upgrades there: a change made here may be reported as out of compliance, and CloudVision may overwrite it.</div></div></div>
+<div id="tip" class="tip hidden"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+/* older links to the views (/#mac, /#logs ...) go to the View page */
+if(/^#(mac|arp|lock|logs|procs)$/.test(location.hash))location.replace("/view"+location.hash);
+const $ = s => document.querySelector(s);
+const COLORS = {connected:"--fp-up", notconnect:"--fp-down", disabled:"--p-admin", errdisabled:"--p-err"};
+const LABEL = {connected:"Up", notconnect:"Down", disabled:"Shutdown", errdisabled:"Err-disabled"};
+let S = {data:null, sel:new Set(), anchor:null, filter:"all", csrf:"", user:"", timer:null, editing:false};
+
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function speed(bw){if(!bw)return"";const g=bw/1e9;return g>=1?(g%1?g.toFixed(1):g)+"G":(bw/1e6)+"M"}
+function uptime(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+"d ":"")+h+"h "+m+"m"}
+/* traffic: always scaled to Gbps / Mbps / Kbps / bps, at most 3 significant digits */
+function bpsParts(b){b=b||0;for(const [u,d] of [["Gbps",1e9],["Mbps",1e6],["Kbps",1e3]])if(b>=d)return [(b/d).toFixed(b/d>=100?0:b/d>=10?1:2).replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,""),u];return [String(Math.round(b)),"bps"]}
+function bps(b){return bpsParts(b).join(" ")}
+/* utilization colors per direction: >=90% red, 75-90% yellow */
+function utilColor(b,bw){if(!bw)return"";const u=b/bw*100;return u>=90?"var(--p-err)":u>=75?"var(--warn)":""}
+function uc(txt,b,bw){const c=utilColor(b,bw);return c?`<b style="color:${c}">${txt}</b>`:txt}
+function rxtx(r,bw){const a=bpsParts(r.in),b=bpsParts(r.out);
+  return a[1]===b[1]?`${uc(a[0],r.in,bw)} / ${uc(b[0],r.out,bw)} ${a[1]}`:`${uc(a.join(" "),r.in,bw)} / ${uc(b.join(" "),r.out,bw)}`}
+function short(n){return n.replace("Ethernet","Et")}
+function toast(msg,err){const t=$("#toast");t.textContent=msg;t.className="toast"+(err?" err":"");clearTimeout(t._t);t._t=setTimeout(()=>t.className="toast hidden",err?6000:2600)}
+
+async function api(path,opts={}){
+  opts.headers=Object.assign({"Content-Type":"application/json"},opts.headers||{});
+  if(opts.method==="POST"&&S.csrf)opts.headers["X-CSRF-Token"]=S.csrf;
+  let r;
+  try{r=await fetch(path,opts)}
+  catch(e){   /* a GET the browser dropped before sending (extension, stale socket): retry once */
+    if((opts.method||"GET")!=="GET")throw e;
+    await new Promise(ok=>setTimeout(ok,700));r=await fetch(path,opts)}
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&path!=="/api/login"){showLogin();throw new Error("login required")}
+  if(!r.ok)throw Object.assign(new Error(j.error||("HTTP "+r.status)),{data:j});
+  return j;
+}
+
+/* ---------------- EOS software upgrade ---------------- */
+const SW={info:null,xhr:null};
+function mb(b){return b>=1<<30?(b/(1<<30)).toFixed(2)+" GB":Math.round(b/(1<<20))+" MB"}
+async function swLoad(){
+  try{SW.info=await api("/api/software")}catch(e){$("#swInfo").textContent=e.message;return}
+  const i=SW.info,sp=i.space,used=sp.total-sp.free,f=$("#swFile").files[0];
+  $("#swInfo").innerHTML="Running <b>EOS "+esc(i.eos)+"</b>"+(i.arch?" ("+esc(i.arch)+")":"")+" · boot image <b class=mono>"+esc(i.boot||"unknown")+"</b>"+
+    (i.archNeed?"<div style='margin-top:4px'>Image to install: <b>"+esc(i.archNeed.text)+"</b>"+(i.archNeed.why?"<div style='font-size:12px;color:var(--muted);margin-top:2px'>Why: "+esc(i.archNeed.why)+"</div>":"")+"</div>":"")+
+    (f&&i.archNeed&&i.archNeed.allowed.length&&!i.archNeed.allowed.includes(/^EOS64/i.test(f.name)?"64-bit":/^EOS-?arm/i.test(f.name)?"ARM":"32-bit")?"<div style='margin-top:4px;color:var(--danger)'>✕ By its name, "+esc(f.name)+" is not that image. It can be uploaded, but it will be refused as boot image.</div>":"");
+  const need=f?f.size+i.reserve:0, fits=!f||need<=sp.free;
+  $("#swBar").innerHTML='<i style="width:'+(used/sp.total*100)+'%"></i>'+(f?'<i class="'+(fits?"new":"bad")+'" style="width:'+Math.min(f.size,sp.free)/sp.total*100+'%"></i>':"");
+  $("#swSpace").textContent=mb(sp.free)+" free of "+mb(sp.total)+(f?" · new image "+mb(f.size)+(fits?" fits":" does NOT fit (needs "+mb(need)+" incl. "+mb(i.reserve)+" spare) - delete an old image first"):"");
+  $("#swImgs").innerHTML=i.images.map(m=>{const boot=m.name===i.boot;
+    const cc=m.compat===true?"var(--ok)":m.compat===false?"var(--danger)":"var(--warn)";
+    const chk=m.why?"<div style='font-size:11.5px;white-space:normal;max-width:520px;color:"+cc+";font-family:system-ui,sans-serif'>"+(m.compat===false?"✕ ":m.compat?"✓ ":"! ")+esc(m.why)+(m.version?" · "+esc(m.version):"")+"</div>":"";
+    return "<tr><td class=mono>"+esc(m.name)+(boot?'<span class="tag">boot</span>':"")+chk+"</td><td class=r>"+mb(m.size)+"</td><td class=mono id='sum-"+esc(m.name)+"' style='font-size:12px'></td><td class=r>"+
+    "<button class='btn small' data-a=checksum data-n='"+esc(m.name)+"'>Verify</button> "+
+    (boot?"":"<button class='btn small' data-a=boot data-n='"+esc(m.name)+"' data-c='"+(m.compat===null||m.compat===undefined?"?":m.compat?"1":"0")+"'"+(m.compat===false?" disabled title='This image cannot run on this switch'":"")+">Set as boot</button> <button class='btn small' data-a=delete data-n='"+esc(m.name)+"' style='color:var(--danger)'>Delete</button>")+"</td></tr>"}).join("")||"<tr><td colspan=4 style='color:var(--muted)'>No .swi files</td></tr>";
+  $("#swUp").disabled=!f||!fits||!!SW.xhr;
+  /* SSU (reload fast-boot): offered only when the switch answers 'show reload fast-boot' */
+  const ssuTxt=i.ssu,box=$("#swSsuBox");
+  if(ssuTxt==null){box.innerHTML="";$("#swModeSsu").disabled=true;$("#swModeNormal").checked=true;
+    $("#swSsuNote").textContent="Not available on this switch / EOS release (show reload fast-boot is not supported).";swMode()}
+  else{const clean=/no warnings|no unsupported|no issues/i.test(ssuTxt),warn=!clean&&/warn|unsupported|error|not enabled|incompatible|not supported/i.test(ssuTxt),lowSpace=sp.free<240*(1<<20);
+    box.innerHTML=`<details ${warn?"open":""}><summary style="cursor:pointer;font-size:13px"><b>Smart System Upgrade readiness</b> (show reload fast-boot): <span style="color:${warn?"var(--warn)":"var(--ok)"}">${(()=>{const unsup=/unsupported|not supported|incompatible/i.test(ssuTxt)&&!clean;
+      const items=(ssuTxt.split(/warnings?[^\n]*detected:?/i)[1]||"").split("\n").map(l=>l.trim()).filter(Boolean);
+      return unsup?"SSU supported on this platform, but the switch reports blocking items":
+        warn?"SSU supported · "+(items.length||"some")+" warning"+(items.length===1?"":"s")+" (SSU still possible, but these may cause traffic loss)":"SSU supported · no warnings"})()}</span></summary><pre class="mono" style="font-size:12px;white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;margin:6px 0 0">${esc(ssuTxt.trim()||"(no output)")}</pre></details>`+
+      `<div style="font-size:12.5px;color:var(--muted);margin-top:6px">SSU (reload fast-boot) restarts the software while the data plane keeps forwarding, so traffic loss is usually below a second. Requirements: PortFast and BPDU guard on edge ports, BGP graceful-restart, no VRRP; it needs about 240 MB free flash besides the images.${lowSpace?` <b style="color:var(--warn)">Only ${mb(sp.free)} free.</b>`:""}</div>`;
+    $("#swModeSsu").disabled=false;if(!$("#swModeNormal").checked)$("#swModeSsu").checked=true;
+    $("#swModeSsu").dataset.warn=warn?"1":"";swMode()}
+  $("#swHostHint").textContent=S.data?S.data.system.hostname:"";
+  const same=swSameVersion(i),sw=$("#swSameWarn");sw.classList.toggle("hidden",!same);
+  if(same)sw.innerHTML="⚠ The boot image <b class=mono>"+esc(i.boot)+"</b> is the same version as the running EOS ("+esc(i.eos)+"). A reload will <b>not</b> upgrade the switch. To upgrade, set the new image as boot in step 2 first.";
+}
+function swVer(v){return String(v||"").trim().split(/[\s-]/)[0].toUpperCase()}
+function swSameVersion(i){if(!i||!i.boot)return false;const b=(i.images||[]).find(m=>m.name===i.boot);
+  return !!(b&&b.version&&i.eos&&swVer(b.version)===swVer(i.eos))}
+window.pgOpenUpgrade=()=>{if((S.priv||0)<15){toast("Upgrading EOS needs privilege 15. Ask an administrator with privilege 15.",true);return}
+  $("#swModal").classList.remove("hidden");swLoad()};
+function mssBtnUpdate(){
+  if(location.hash==="#upgrade"&&S.data&&S.priv!==undefined&&!S.upFromHash){S.upFromHash=true;try{history.replaceState(null,"","/")}catch(e){}pgOpenUpgrade()}
+  /* /#port=Ethernet5 (from the View page): select that port */
+  {const m=/^#port=(.+)$/.exec(location.hash);if(m&&S.data){const n=decodeURIComponent(m[1]);try{history.replaceState(null,"","/")}catch(e){}
+    if((S.data.ports||[]).some(p=>p.name===n)){S.sel.clear();S.sel.add(n);S.anchor=n;S.editing=false;render(true)}}}
+  if(location.hash==="#reload"&&S.data&&S.priv!==undefined&&!S.rlFromHash){S.rlFromHash=true;try{history.replaceState(null,"","/")}catch(e){}pgOpenReload()}
+  /* old /#settings links (the Settings window was removed in 0.18.7): just clear the hash */
+  if(location.hash==="#settings"){try{history.replaceState(null,"","/")}catch(e){}}}
+$("#swBtn").onclick=()=>pgOpenUpgrade();
+/* Reload switch: same server checks as step 3 of Upgrade EOS (privilege 15, typed hostname,
+   the boot image must exist and suit this hardware) */
+window.pgOpenReload=async()=>{if((S.priv||0)<15){toast("Reloading the switch needs privilege 15. Ask an administrator with privilege 15.",true);return}
+  const h=S.data?S.data.system.hostname:"";$("#rlHostHint").textContent=h;$("#rlConfirm").value="";$("#rlGo").disabled=true;
+  $("#rlMsg").textContent="";$("#rlMsg").className="swmsg";$("#rlBoot").textContent="";$("#rlModal").classList.remove("hidden");$("#rlConfirm").focus();
+  try{const i=await api("/api/software");SW.info=i;
+    $("#rlBoot").innerHTML="Running <b>EOS "+esc(i.eos)+"</b> · boot image <b class=mono>"+esc(i.boot||"unknown")+"</b>"+
+      (i.boot&&!swSameVersion(i)?"<div style='color:var(--warn);margin-top:2px'>The boot image differs from the running EOS: this reload also changes the EOS version.</div>":"")}
+  catch(e){$("#rlBoot").textContent=e.message}};
+$("#rlBtn").onclick=()=>pgOpenReload();
+$("#rlClose").onclick=()=>$("#rlModal").classList.add("hidden");
+$("#rlConfirm").oninput=()=>{$("#rlGo").disabled=!(S.data&&$("#rlConfirm").value===S.data.system.hostname)};
+$("#rlGo").onclick=async()=>{const m=$("#rlMsg");
+  if(!confirm("Reload "+S.data.system.hostname+" now? All ports go down for several minutes."))return;
+  try{if($("#rlSave").checked){m.textContent="Saving configuration…";await api("/api/save",{method:"POST"})}
+    m.textContent="Reloading…";const pre=await rbPing();
+    await rbSend({confirm:$("#rlConfirm").value,ssu:false});
+    m.textContent="Reload started.";m.className="swmsg ok";$("#rlGo").disabled=true;$("#rlModal").classList.add("hidden");rbStart(false,pre,$("#rlSave").checked)}
+  catch(err){m.textContent=err.message;m.className="swmsg err"}};
+$("#swClose").onclick=()=>{if(SW.xhr&&!confirm("An upload is running. Close anyway (it keeps running)?"))return;$("#swModal").classList.add("hidden")};
+$("#swFile").onchange=()=>{const f=$("#swFile").files[0];$("#swUpMsg").textContent="";$("#swUpMsg").className="swmsg";
+  if(f&&!/^[A-Za-z0-9][A-Za-z0-9._-]*\.swi$/.test(f.name)){$("#swUpMsg").textContent="File name must look like EOS-4.33.1F.swi";$("#swUpMsg").className="swmsg err";$("#swFile").value=""}
+  swLoad()};
+$("#swSum").oninput=()=>{const v=$("#swSum").value.trim();$("#swSum").style.borderColor=!v||/^([0-9a-fA-F]{32}|[0-9a-fA-F]{128})$/.test(v)?"":"var(--danger)"};
+function sumResult(r){return r.match===true?"<span style='color:var(--ok)'>matches</span>":r.match===false?"<span style='color:var(--danger)'>MISMATCH - do not boot this image</span>":"md5 "+r.md5}
+$("#swUp").onclick=async()=>{
+  const f=$("#swFile").files[0],sum=$("#swSum").value.trim();if(!f)return;
+  if(sum&&!/^([0-9a-fA-F]{32}|[0-9a-fA-F]{128})$/.test(sum)){toast("Checksum must be 32 (MD5) or 128 (SHA-512) hex characters",true);return}
+  /* ask first: a refusal after the body started reaches the browser only as "connection lost" */
+  try{await api("/api/software/precheck?name="+encodeURIComponent(f.name)+"&size="+f.size)}
+  catch(e){$("#swUpMsg").textContent=e.message;$("#swUpMsg").className="swmsg err";return}
+  const x=new XMLHttpRequest();SW.xhr=x;
+  x.open("POST","/api/software/upload?name="+encodeURIComponent(f.name)+"&expected="+encodeURIComponent(sum));
+  x.setRequestHeader("X-CSRF-Token",S.csrf);x.setRequestHeader("Content-Type","application/octet-stream");
+  const p=$("#swProg"),m=$("#swUpMsg");p.classList.remove("hidden");$("#swUp").disabled=true;$("#swAbort").classList.remove("hidden");m.className="swmsg";
+  x.upload.onprogress=e=>{if(e.lengthComputable){p.firstChild.style.width=(e.loaded/e.total*100)+"%";m.textContent="Uploading "+mb(e.loaded)+" / "+mb(e.total)+(e.loaded===e.total?" · writing to flash…":"")}};
+  const done=()=>{SW.xhr=null;$("#swAbort").classList.add("hidden");p.classList.add("hidden");p.firstChild.style.width="0"};
+  x.onload=()=>{done();let r={};try{r=JSON.parse(x.responseText)}catch(e){}
+    if(x.status!==200){m.textContent=r.error||("HTTP "+x.status);m.className="swmsg err";swLoad();return}
+    m.innerHTML="Uploaded "+esc(r.name)+" · "+(r.match===null?"no checksum given (md5 "+r.md5+")":sumResult(r));
+    m.className="swmsg "+(r.match===false?"err":"ok");$("#swFile").value="";swLoad()};
+  let sent=0;x.upload.addEventListener("progress",e=>{sent=e.loaded});
+  x.onerror=()=>{done();m.textContent="Upload failed: the connection to the switch was lost after "+mb(sent)+" of "+mb(f.size)+" (network drop, VPN/proxy limit, or the EOSView daemon restarted). Nothing was kept on flash; try again.";m.className="swmsg err";swLoad()};
+  x.onabort=()=>{done();m.textContent="Upload cancelled. The partial file was removed from flash.";m.className="swmsg";setTimeout(swLoad,1500)};
+  x.send(f);
+};
+$("#swAbort").onclick=()=>{if(SW.xhr&&confirm("Cancel the upload? The partial file is removed from flash."))SW.xhr.abort()};
+/* Prominent banner while the switch verifies an image for "Set as boot" (can take minutes). */
+const SWB={t:null,t0:0};
+function swBusy(st,n,msg){const el=$("#swBusy");clearInterval(SWB.t);SWB.t=null;
+  el.className="swbusy"+(st==="run"?"":" "+st);
+  const T=el.querySelector(".t"),D=el.querySelector(".d"),C=el.querySelector(".clk");
+  document.querySelectorAll('#swImgs button[data-a="boot"],#swImgs button[data-a="delete"],#swReload').forEach(x=>{if(st==="run")x.disabled=true});
+  if(st==="run"){SWB.t0=Date.now();C.textContent="0:00";
+    T.textContent="Checking image "+n+"…";
+    D.textContent="The switch reads and verifies the whole image before it accepts it as the boot image. This usually takes 1-5 minutes (longer on 4 GB switches). Keep this window open; do not reload the switch.";
+    SWB.t=setInterval(()=>{const s=Math.floor((Date.now()-SWB.t0)/1000);C.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},1000);
+    el.scrollIntoView({block:"nearest"})}
+  else if(st==="ok"){const s=Math.round((Date.now()-SWB.t0)/1000);T.textContent="Boot image set: "+n;
+    D.textContent="Image check passed in "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+". The switch boots this image on the next reload.";
+    setTimeout(()=>{if(!SWB.t)el.classList.add("hidden")},15000)}
+  else{T.textContent="Could not set "+n+" as boot image";D.textContent=msg||"Unknown error"}}
+$("#swImgs").onclick=async e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,n=b.dataset.n;
+  try{
+    if(a==="checksum"){const exp=prompt("Expected MD5 or SHA-512 for "+n+" (optional, leave empty to just show the MD5):","");if(exp===null)return;
+      b.disabled=true;b.textContent="Hashing…";const r=await api("/api/software/checksum",{method:"POST",body:JSON.stringify({name:n,expected:exp})});
+      document.getElementById("sum-"+n).innerHTML=sumResult(r)+(r.match===null?"":"");b.textContent="Verify";b.disabled=false;return}
+    if(a==="boot"){const unk=b.dataset.c==="?";
+      if(!confirm((unk?"WARNING: EOSView could not verify that this image matches the switch architecture.\n\n":"")+"Set boot system to flash:"+n+"?\nThe switch boots it on the next reload."))return;
+      b.disabled=true;b.textContent="Checking image...";swBusy("run",n);
+      try{await api("/api/software/boot",{method:"POST",body:JSON.stringify({name:n,force:unk})})}
+      catch(e2){swBusy("err",n,e2.message);throw e2}
+      swBusy("ok",n);toast("Boot image set to "+n)}
+    if(a==="delete"){if(!confirm("Delete flash:"+n+"? This cannot be undone."))return;
+      await api("/api/software/delete",{method:"POST",body:JSON.stringify({name:n})});toast("Deleted "+n)}
+  }catch(err){toast(err.message,true);b.disabled=false;b.textContent=a==="checksum"?"Verify":b.textContent}
+  swLoad();
+};
+function swMode(){const ssu=$("#swModeSsu").checked;$("#swSsuBox").classList.toggle("hidden",!ssu);$("#swReload").textContent=ssu?"Start SSU (reload fast-boot)":"Reload now";
+  $("#swReload").style.borderColor=$("#swReload").style.color=ssu?"var(--accent)":"var(--danger)"}
+$("#swModeSsu").onchange=$("#swModeNormal").onchange=swMode;
+$("#swConfirm").oninput=()=>{const ok=!!S.data&&$("#swConfirm").value===S.data.system.hostname;$("#swReload").disabled=!ok};
+$("#swReload").onclick=()=>doReload($("#swModeSsu").checked);
+async function doReload(ssu){
+  const m=$("#swRlMsg");
+  if(ssu&&$("#swModeSsu").dataset.warn&&!confirm("show reload fast-boot reported issues. With them the reload may not be hitless. Continue anyway?"))return;
+  if(swSameVersion(SW.info)&&!confirm("The boot image "+SW.info.boot+" is the same version as the running EOS ("+SW.info.eos+").\nThis reload will NOT upgrade the switch; it only restarts it.\n\nReload anyway?"))return;
+  if(!confirm((ssu?"Smart System Upgrade (reload fast-boot) of ":"Reload ")+S.data.system.hostname+" now?"))return;
+  try{
+    if($("#swSave").checked){m.textContent="Saving configuration…";await api("/api/save",{method:"POST"})}
+    m.textContent="Reloading…";const pre=await rbPing();
+    await rbSend({confirm:$("#swConfirm").value,ssu});
+    m.textContent="Reload started.";m.className="swmsg ok";
+    $("#swReload").disabled=true;$("#swModal").classList.add("hidden");rbStart(ssu,pre,$("#swSave").checked);
+  }catch(err){m.textContent=err.message;m.className="swmsg err"}
+}
+/* ---------- reload / SSU progress ----------
+   EOSView runs on the switch, so it restarts with it and EOS reports no percentage. This screen
+   shows real phases only: command sent -> switch goes down -> unreachable (timer) -> back up
+   (EOSView answers /api/ping with a new process id) -> after sign-in, EOS version check. */
+const RB={t:null,poll:null,t0:0};
+/* the switch may drop the connection before EOSView can answer: that counts as started,
+   and the progress screen then sees whether it really goes down */
+async function rbSend(body){try{await api("/api/software/reload",{method:"POST",body:JSON.stringify(body)})}
+  catch(e){if(!(e instanceof TypeError))throw e}}
+async function rbPing(){try{const c=new AbortController(),k=setTimeout(()=>c.abort(),4000);
+  const r=await fetch("/api/ping",{credentials:"same-origin",cache:"no-store",signal:c.signal});clearTimeout(k);
+  if(!r.ok)return null;return (await r.json()).id||null}catch(e){return null}}
+function rbFmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function rbSteps(ssu,saved,cur,fail){
+  const st=[saved?["Configuration saved",""]:null,["Reload command accepted",""],
+    ["Switch going down",ssu?"The control plane stops; with SSU the ports keep forwarding traffic.":"All ports go down now."],
+    [ssu?"Software restarting (SSU)":"Switch restarting",ssu?"Usually 1-3 minutes. Traffic keeps flowing on the data plane; EOSView is unreachable meanwhile.":"Usually 3-6 minutes (longer when the EOS version changes). EOSView is unreachable meanwhile."],
+    ["Switch back online","EOSView answers again. Sign in to check the running EOS version."]].filter(Boolean);
+  $("#rbSteps").innerHTML=st.map((x,i)=>`<li class="${i<cur?"done":i===cur?(fail?"fail":"run"):""}"><span class="ic">${i<cur?"&#10003;":i===cur&&fail?"!":""}</span><span>${esc(x[0])}${x[1]?`<small>${esc(x[1])}</small>`:""}</span></li>`).join("");
+  return st.length}
+function rbStart(ssu,preId,saved){
+  const exp=(SW.info&&SW.info.images||[]).find(m=>m.name===SW.info.boot);
+  try{localStorage.setItem("pgReload",JSON.stringify({t0:Date.now(),ssu,from:SW.info?SW.info.eos:"",to:exp&&exp.version||"",boot:SW.info?SW.info.boot:""}))}catch(e){}
+  clearInterval(S.timer);RB.t0=Date.now();const off=saved?1:0;let phase=1+off,downAt=0;
+  $("#rbTitle").textContent=(ssu?"Smart System Upgrade: ":"Reload: ")+(S.data?S.data.system.hostname:"switch");
+  $("#rbHint").textContent="Keep this page open. It follows the switch until it is back.";$("#rbEnd").innerHTML="";
+  $("#rbProg").classList.remove("hidden");rbSteps(ssu,saved,phase);
+  RB.t=setInterval(()=>{$("#rbClk").textContent=rbFmt(Math.floor((Date.now()-RB.t0)/1000))},1000);
+  const tick=async()=>{const id=await rbPing(),el=Math.floor((Date.now()-RB.t0)/1000);
+    if(phase===1+off){if(!id||id!==preId){phase=2+off;downAt=Date.now()}
+      else if(el>180){rbSteps(ssu,saved,phase,true);$("#rbHint").textContent="The switch is still answering after 3 minutes. The reload may not have started; check the switch log.";rbStop(false);return}}
+    if(phase===2+off&&id&&id!==preId){rbSteps(ssu,saved,4+off);
+      $("#rbHint").textContent="Back after "+rbFmt(el)+" ("+rbFmt(Math.floor((Date.now()-(downAt||RB.t0))/1000))+" unreachable).";rbStop(true);return}
+    if(el>1800){rbSteps(ssu,saved,phase,true);$("#rbHint").textContent="No answer after 30 minutes. Check the switch from the console port.";rbStop(false);return}
+    rbSteps(ssu,saved,phase);RB.poll=setTimeout(tick,phase===2+off?5000:2000)};
+  RB.poll=setTimeout(tick,1500)}
+function rbStop(ok){clearInterval(RB.t);clearTimeout(RB.poll);
+  $("#rbEnd").innerHTML=`<button class="btn${ok?" primary":""}" id="rbGo" type="button">${ok?"Continue (sign in)":"Close"}</button>`;
+  $("#rbGo").onclick=()=>{$("#rbProg").classList.add("hidden");start()}}
+/* after the switch is back and someone signed in: did the expected EOS version come up? */
+/* after Update EOSView and a new sign-in: did the expected version come up? */
+function suVerify(){let r=null;try{r=JSON.parse(localStorage.getItem("pgSelfUpd")||"null")}catch(e){}
+  if(!r||!S.version||Date.now()-r.t0>3600e3)return;try{localStorage.removeItem("pgSelfUpd")}catch(e){}
+  if(S.version===r.to)toast("EOSView updated to "+r.to+" (was "+r.from+").");
+  else toast("EOSView is still "+S.version+": the update to "+r.to+" did not come up and was rolled back. See Menu > Update EOSView > Last update log.",true)}
+function rbVerify(){let r=null;try{r=JSON.parse(localStorage.getItem("pgReload")||"null")}catch(e){}
+  if(!r||!S.data||Date.now()-r.t0>3*3600e3){return}
+  try{localStorage.removeItem("pgReload")}catch(e){}
+  const now=S.data.system.eos||"",mins=rbFmt(Math.floor((Date.now()-r.t0)/1000));
+  if(r.to&&swVer(now)!==swVer(r.to))toast("After the "+(r.ssu?"SSU":"reload")+" the switch runs EOS "+now+", not "+r.to+" from "+r.boot+". Check the boot image and the switch log.",true);
+  else toast((r.ssu?"SSU":"Reload")+" finished: the switch runs EOS "+now+(r.from&&swVer(r.from)!==swVer(now)?" (was "+r.from+")":"")+". Total "+mins+".")}
+
+/* ---------------- login ---------------- */
+function showLogin(){clearInterval(S.timer);loadLoginBanner();loadAuthStatus();$("#app").classList.add("hidden");$("#login").classList.remove("hidden");$("#lu").focus()}
+$("#loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("#lerr").textContent="";
+  try{await api("/api/login",{method:"POST",body:JSON.stringify({user:$("#lu").value,password:$("#lp").value})});$("#lp").value="";JUST_SIGNED_IN=true;start()}
+  catch(err){if(err.data&&err.data.authUnavailable){loadAuthStatus();return}$("#lerr").textContent=err.message}
+});
+/* before anyone types a password: can this switch sign anyone in at all? When eAPI with
+   password checking is not running, say why and show the exact config block (EOSView never
+   applies it), instead of a form that can only fail */
+async function loadAuthStatus(){let j;
+  try{const r=await fetch("/api/auth-status",{credentials:"same-origin"});j=await r.json()}catch(e){return}
+  const box=$("#authDown"),f=$("#loginForm"),down=j&&j.ok===false;
+  f.querySelectorAll("input,button[type=submit]").forEach(x=>{x.disabled=down;x.classList.toggle("hidden",down)});
+  if(!down){box.classList.add("hidden");box.innerHTML="";return}
+  $("#lerr").textContent="";
+  const cfg=(j.config||[]).join("\n");
+  box.innerHTML=`<b>Sign-in is not possible on this switch yet</b>
+    <div>EOSView signs you in through the switch's own eAPI, which checks your password. On this switch:</div>
+    <ul>${(j.reasons||[]).map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+    <div>The switch administrator needs to apply this configuration (EOSView does not change the switch):</div>
+    <pre class="mono" id="authCfg">${esc(cfg)}</pre>
+    <div style="color:var(--muted);font-size:12px">On the switch, 'bash sudo python3 /mnt/flash/eosview.py check' shows the full check.</div>
+    <div class="row"><button class="btn" type="button" id="authCopy">Copy config</button><button class="btn primary" type="button" id="authRetry">Check again</button></div>`;
+  box.classList.remove("hidden");
+  $("#authCopy").onclick=async()=>{try{await navigator.clipboard.writeText(cfg);toast("Copied")}
+    catch(e){const r=document.createRange();r.selectNodeContents($("#authCfg"));const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Selected: press Ctrl+C / Cmd+C")}};
+  $("#authRetry").onclick=async()=>{$("#authRetry").disabled=true;await loadAuthStatus();
+    if($("#authDown").classList.contains("hidden"))toast("eAPI is ready: you can sign in now");else toast("Still not ready (checked at most every 15 s)",true)};
+}
+$("#logoutBtn").onclick=async()=>{try{await api("/api/logout",{method:"POST"})}catch(e){} location.reload()};
+function diffHtml(t){
+  return t.split("\n").map(l=>{const c=/^\+(?!\+\+)/.test(l)?"var(--ok)":/^-(?!--)/.test(l)?"var(--danger)":/^@@/.test(l)?"var(--accent)":"var(--muted)";
+    return `<span style="color:${c}">${esc(l)||" "}</span>`}).join("\n");
+}
+$("#saveBtn").onclick=async()=>{
+  gOpen("Save configuration","<div style='color:var(--muted)'>Loading the differences…</div>");
+  let t="";try{t=(await api("/api/diff")).text||""}catch(e){t=null;$("#gBody").innerHTML=`<div style="color:var(--danger)">Could not read the differences: ${esc(e.message)}</div>`}
+  if(t!==null)$("#gBody").innerHTML=(t.trim()?`<div style="font-size:13px;margin-bottom:6px">Changes in <b>running-config</b> that are not yet in <b>startup-config</b> (<span style="color:var(--ok)">+ added</span> · <span style="color:var(--danger)">− removed</span>):</div><pre class="mono" style="font-size:12px;max-height:55vh;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;margin:0">${diffHtml(t)}</pre>`
+      :`<div style="color:var(--muted)">running-config and startup-config are the same: nothing to save.</div>`);
+  $("#gBody").insertAdjacentHTML("beforeend",`<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px"><button class="btn" id="dgCancel" type="button">Cancel</button><button class="btn primary" id="dgSave" type="button">Save config</button></div>`);
+  $("#dgCancel").onclick=()=>$("#gModal").classList.add("hidden");
+  $("#dgSave").onclick=async()=>{$("#dgSave").disabled=true;
+    try{await api("/api/save",{method:"POST"});$("#gModal").classList.add("hidden");toast("Configuration saved");refresh()}catch(e){toast(e.message,true);$("#dgSave").disabled=false}};
+};
+$("#themeBtn").onclick=()=>{
+  const r=document.documentElement,cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  r.dataset.theme=cur==="dark"?"light":"dark";try{localStorage.setItem("eosview-theme",r.dataset.theme)}catch(e){}
+  if(S.data)drawPanel();   /* the faceplate SVG bakes colors in, so redraw it */
+};
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(S.data)drawPanel()})}catch(e){}
+try{const t=localStorage.getItem("eosview-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+
+let JUST_SIGNED_IN=false;
+/* the switch's login banner ('banner login'), shown on the sign-in form like on SSH */
+async function loadLoginBanner(){try{const r=await fetch("/api/banner",{credentials:"same-origin"});const j=await r.json();
+  const b=$("#loginBanner");if(b&&j.banner){const ps=bannerText(j.banner);if(!ps.length)return;
+    b.innerHTML=ps.map(p=>`<p>${esc(p)}</p>`).join("");b.classList.remove("hidden")}}catch(e){}}
+/* banners are often ASCII art boxes made for an 80-column terminal: drop the frame
+   characters and the line breaks inside paragraphs, so the text wraps normally */
+function bannerText(t){const out=[];let cur=[];
+  for(let l of t.replace(/\r/g,"").split("\n")){l=l.replace(/^[\s*#=|+~_\-]+/,"").replace(/[\s*#=|+~_\-]+$/,"").replace(/\s+/g," ");
+    if(l)cur.push(l);else if(cur.length){out.push(cur.join(" "));cur=[]}}
+  if(cur.length)out.push(cur.join(" "));return out}
+async function start(){
+  /* signed in before in this browser tab: show the page frame at once instead of a blank page */
+  try{if(sessionStorage.getItem("pgnav"))$("#app").classList.remove("hidden")}catch(e){}
+  try{const s=await api("/api/session");S.csrf=s.csrf;S.user=s.user;
+    $("#swBtn").classList.remove("hidden");$("#swBtn").disabled=s.privilege<15;S.priv=s.privilege;
+    {const cb=document.querySelector('#cliMode [data-v="config"]');if(cb){cb.disabled=s.privilege<15;cb.title=s.privilege<15?"Configure mode needs privilege 15 (view only)":""}}
+    $("#rlBtn").disabled=s.privilege<15;$("#rlBtn").title=s.privilege<15?"Reloading the switch needs privilege 15":"Restart the switch (privilege 15)";
+    $("#swBtn").title=s.privilege<15?"Upgrading EOS needs privilege 15 (you are signed in with privilege "+s.privilege+")":"Upgrade the EOS software of this switch";
+    if(window.pgNavFill)pgNavFill(s);
+    S.version=s.version||"";
+    /* CloudVision notice: once per sign-in (it concerns every change, not only upgrades) */
+    /* only right after the sign-in form: not when a page is opened or reloaded with an existing session */
+    if(s.cvp&&JUST_SIGNED_IN){$("#cvpModal").classList.remove("hidden");$("#cvpClose").onclick=()=>$("#cvpModal").classList.add("hidden")}
+    JUST_SIGNED_IN=false;
+}
+  catch(e){$("#app").classList.add("hidden");try{sessionStorage.removeItem("pgnav")}catch(_){}return}
+  $("#login").classList.add("hidden");$("#app").classList.remove("hidden");
+  await refresh();schedule();rbVerify();suVerify();
+}
+/* Polling: interval comes from the shared server setting (0 = manual only).
+   Paused while the tab is hidden, so a forgotten browser tab costs nothing. */
+function schedule(){
+  clearTimeout(S.timer);
+  const iv=S.data&&S.data.settings?S.data.settings.pollInterval:10;
+  if(!iv||document.hidden)return;
+  S.timer=setTimeout(async()=>{await refresh();schedule()},iv*1000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.data){refresh().then(schedule)}else clearTimeout(S.timer)});
+setInterval(()=>{if(S.data){const a=Math.round((Date.now()-S.loadedAt)/1000+(S.data.age||0));$("#ago").textContent=a<2?"just now":a+"s ago"}},1000);
+$("#refreshBtn").onclick=async()=>{
+  const b=$("#refreshBtn");b.disabled=true;setTimeout(()=>b.disabled=false,5000);
+  S.cfgStale=true;await refresh(true);schedule();
+};
+$("#pollSel").onchange=async e=>{
+  try{const d=await api("/api/settings",{method:"POST",body:JSON.stringify({pollInterval:+e.target.value})});
+    S.data.settings=d;toast(d.pollInterval?"Polling every "+d.pollInterval+"s (all users)":"Manual refresh only (all users)");schedule()}
+  catch(err){toast(err.message,true)}
+};
+async function refresh(force){
+  try{S.data=await api("/api/state"+(force?"?refresh=1":""));S.loadedAt=Date.now();
+    const ps=$("#pollSel");if(document.activeElement!==ps)ps.value=String(S.data.settings.pollInterval);$("#banner").classList.add("hidden");render()}
+  catch(e){if(e.message!=="login required"){const b=$("#banner");b.textContent="Cannot read switch state: "+e.message;b.classList.remove("hidden")}}
+}
+
+/* ---------------- model ---------------- */
+function byName(){const m={};for(const p of S.data.ports)m[p.name]=p;return m}
+
+/* Generic template: built from the live interface list when the model has no
+   template. Fixed copper ports odd-top / even-bottom in blocks of 12, pluggable
+   cages (from show inventory) on the right, SFP before QSFP. */
+function genericTemplate(ports){
+  const copper=[],cage=new Map();
+  for(const p of ports){
+    if(p.pluggable||p.lane!=null)cage.set(p.num,cage.get(p.num)||p.lane!=null);
+    else copper.push(p.num);
+  }
+  const blocks=[];
+  const runs=(nums,type)=>{nums=[...new Set(nums)].sort((a,b)=>a-b);let s=null,prev=null;
+    for(const n of nums.concat([null])){if(s!==null&&(n===null||n!==prev+1)){blocks.push({type,ports:[s,prev],rows:2,group:type==="rj45"?12:0});s=null}
+      if(n!==null&&s===null)s=n;prev=n}};
+  runs(copper,"rj45");
+  runs([...cage].filter(([n,q])=>!q).map(([n])=>n),"sfp");
+  runs([...cage].filter(([n,q])=>q).map(([n])=>n),"qsfp");
+  return {name:"generic",blocks,extras:["console","mgmt"]};
+}
+
+/* No template for this model: a pop-up the first time this browser sees the model (remembered
+   in localStorage), and again whenever the "Template: generic" badge is clicked. It says a
+   generic panel is shown and asks to email the owner so a template can be added. */
+let NTP_SHOWN=false;
+function noTemplateNotice(panels,force){
+  const d=S.data,sys=d.system,gen=panels.filter(q=>q.tpl.name==="generic");
+  const models=[...new Set(gen.map(q=>q.model||sys.model).filter(Boolean))];
+  const key="eosview-notpl-"+models.join(",");
+  if(!force){if(NTP_SHOWN)return;try{if(localStorage.getItem(key))return}catch(e){}}
+  if(!force&&!$("#gModal").classList.contains("hidden"))return;
+  NTP_SHOWN=true;try{localStorage.setItem(key,"1")}catch(e){}
+  const n=gen.reduce((a,q)=>a+d.ports.filter(p=>!q.member||p.member===q.member).length,0);
+  const nums=d.ports.filter(p=>gen.some(q=>!q.member||p.member===q.member)).map(p=>p.name);
+  const extra="Ports reported ("+n+"): "+(nums.length>40?nums.slice(0,40).join(", ")+", ...":nums.join(", "));
+  const mail="mailto:"+PG_CONTACT+"?subject="+encodeURIComponent("EOSView missing template: "+(models.join(", ")||sys.model||""))+
+    "&body="+encodeURIComponent("EOSView has no front-panel template for this switch.\n\nSwitch model: "+(sys.model||"?")+(d.modular?"\nLinecards: "+models.join(", "):"")+"\nEOS: "+(sys.eos||"?")+"\nEOSView: "+(S.version||"?")+"\n"+extra+"\n\nA photo of the front panel helps.");
+  gOpen("No template for this switch",`<div style="font-size:13.5px;line-height:1.6;max-width:580px">
+    <div style="border:2px solid var(--warn);border-radius:10px;padding:12px 14px;margin-bottom:10px">
+    <b style="font-size:15px">We do not have a front-panel template for ${d.modular?`the chassis <span class="mono">${esc(sys.model||"")}</span> (linecards <span class="mono">${esc(models.join(", "))}</span>)`:`<span class="mono">${esc(models.join(", ")||sys.model||"this switch")}</span>`} yet.</b><br>
+    Because of that EOSView shows a <b>generic panel</b> with all <b>${n}</b> ports the switch reports. Every port works as usual (status, details, changes); only the drawing may not match the real front panel.</div>
+    <p style="margin:0 0 10px">Please email <b>${esc(PG_CONTACT)}</b> so the template can be added. The email already contains the model, EOS version and port list.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a class="btn primary" href="${mail}" style="text-decoration:none">Email ${esc(PG_CONTACT)}</a>
+      <button class="btn" type="button" id="ntpFb">Open the feedback form</button>
+      <a href="${PG_REPO_URL}#model-detection-and-templates" target="_blank" rel="noopener">Templates on the EOSView GitHub page</a></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px">Shown once for this model in this browser. Click "Template: generic" above the panel to open it again.</div></div>`);
+  $("#ntpFb").onclick=()=>{$("#gModal").classList.add("hidden");pgFeedback("Front panel looks wrong / missing template",extra)};
+}
+
+/* Lay out a template's blocks. Each front-panel number maps to one or more
+   interfaces (QSFP lanes EthernetN/1..4). Numbers in the template that the
+   switch does not report are drawn as empty, non-clickable cages. */
+/* 19" 1U switches are drawn at one common width (the real front panel), blocks spread
+   over it; the half-width 710 models (and templates with "compact": true) keep their size.
+   "flex": true on a block puts the free space before it (e.g. the wide gap in the middle
+   of a 720XP-24ZY4); without any, the free space is shared by the gaps between blocks. */
+const FULL_W=1240;
+function layout(ports,tpl,model){
+  const byNum=new Map();for(const p of ports){if(!byNum.has(p.num))byNum.set(p.num,[]);byNum.get(p.num).push(p)}
+  const items=[],vents=[],extras=[],caps=[];const PITCH={rj45:34,sfp:34,qsfp:48},TOP=40,ROW=34,T=30;
+  let x=22,seg=0;const flexAt=[];   // seg = how many flexible gaps lie left of an element
+  const anyFlex=tpl.blocks.some(b=>b.flex);
+  const tag=(arr,from)=>{for(let i=from;i<arr.length;i++)arr[i].seg=seg};
+  // Only ports with a real, readable status are drawn (Management1). Console and USB are not shown.
+  const shown=(tpl.extras||[]).filter(e=>e==="mgmt");
+  const drawExtras=()=>{const n=extras.length;for(const e of shown){extras.push({kind:e,x,y:TOP});x+=34}tag(extras,n)};
+  if(shown.length&&tpl.extrasPosition==="left"){drawExtras();x+=14}
+  tpl.blocks.forEach((b,bi)=>{
+    if(bi>0){x+=18;if(anyFlex?b.flex:true)seg++}
+    const i0=items.length,v0=vents.length;
+    try{
+    if(b.type==="vent"){vents.push({x,y:TOP,w:b.w||80,h:ROW+T});x+=b.w||80;return}
+    const x0=x;
+    const nums=[];for(let n=b.ports[0];n<=b.ports[1];n++)nums.push(n);
+    const rows=b.rows||2,perCol=rows,cols=Math.ceil(nums.length/perCol);
+    const gcols=b.group?Math.max(1,Math.round(b.group/perCol)):0;
+    const y1=b.align==="bottom"?TOP+ROW:b.align==="top"?TOP:TOP+ROW/2;
+    for(let c=0;c<cols;c++){
+      if(c>0&&gcols&&c%gcols===0)x+=12;
+      for(let r=0;r<perCol;r++){const n=nums[c*perCol+r];if(n==null)continue;
+        const bottom=rows===1?b.align==="bottom":r===1;
+        items.push({kind:b.type,ports:byNum.get(n)||[],num:n,x,y:rows===1?y1:TOP+r*ROW,label:n,
+          labelPos:bottom?"b":"t",flip:bottom});}
+      x+=PITCH[b.type]||34;
+    }
+    if(b.ventAbove&&rows===1&&b.align==="bottom")vents.push({x:x0,y:TOP,w:x-x0-4,h:T});
+    // capability strip printed on the real panel under a port group, e.g. "25G" or "1G · 90W"
+    if(b.label){caps.push({x:x0,w:x-x0-(PITCH[b.type]||34)+tileW(b.type),text:String(b.label),color:b.labelColor||""});tag(caps,caps.length-1)}
+    }finally{tag(items,i0);tag(vents,v0)}
+  });
+  if(shown.length&&tpl.extrasPosition!=="left"){x+=22;if(!anyFlex)seg++;drawExtras()}
+  let width=x+18;
+  const compact=tpl.compact||/(^|-)710/.test(String(model||"").replace(/^(DCS|CCS)-/,""));
+  if(!compact&&width<FULL_W&&seg>0){const extra=FULL_W-width,per=extra/seg;
+    for(const arr of [items,vents,extras,caps])for(const e of arr)e.x+=Math.round((e.seg||0)*per);
+    width=FULL_W}
+  // strips that cover part of a block (template "caps": [{ports:[1,6], label, labelColor}])
+  for(const c of tpl.caps||[]){const its=items.filter(it=>it.num>=c.ports[0]&&it.num<=c.ports[1]);if(!its.length)continue;
+    const x0=Math.min(...its.map(it=>it.x)),x1=Math.max(...its.map(it=>it.x+tileW(it.kind)));caps.push({x:x0,w:x1-x0,text:String(c.label),color:c.labelColor||""})}
+  return {items,extras,vents,caps,width,height:TOP+ROW*2+22+(caps.length?6:0)};
+}
+function cageStatus(ps){
+  const order=["errdisabled","connected","disabled","notconnect"];
+  for(const s of order)if(ps.some(p=>p.status===s))return s;return ps[0].status;
+}
+
+/* Port glyphs: white rounded tile + status-coloured jack icon. */
+function rj45Icon(cx,cy,fill,flip){
+  const x0=cx-10,y0=cy-7.5;
+  const d=flip?`M${x0},${y0} h20 v11 h-6 v4 h-8 v-4 h-6 z`:`M${x0},${y0+4} h6 v-4 h8 v4 h6 v11 h-20 z`;
+  let s=`<path d="${d}" fill="${fill}" stroke="rgba(0,0,0,.28)" stroke-width=".8" stroke-linejoin="round"/>`;
+  for(let i=0;i<4;i++){const px=x0+5+i*3.3;s+=`<line x1="${px}" x2="${px}" y1="${flip?y0+1.5:y0+10.5}" y2="${flip?y0+5:y0+14}" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`}
+  return s;
+}
+function cageIcon(cx,cy,fill,wide){
+  const w=wide?32:20,h=12;
+  return `<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="2" fill="${fill}" stroke="rgba(0,0,0,.28)" stroke-width=".8"/>`+
+         `<rect x="${cx-w/2+3}" y="${cy-2.5}" width="${w-6}" height="5" rx="1" fill="#fff" opacity=".85"/>`;
+}
+function tileW(kind){return kind==="qsfp"?44:30}
+
+let VIEW="front";try{VIEW=localStorage.getItem("eosview.view")||"front"}catch(e){}
+$("#viewSeg").onclick=e=>{const b=e.target.closest("button[data-v]");if(!b)return;VIEW=b.dataset.v;
+  try{localStorage.setItem("eosview.view",VIEW)}catch(x){}if(S.data)drawPanel()};
+const ENV_OK=s=>/^ok$|coolingok|^on$|^good$/i.test(s||"");
+function envColor(s){s=(s||"").toLowerCase();if(ENV_OK(s))return "var(--ok)";if(/notinserted|notpresent|absent|empty/.test(s))return "var(--muted)";return "var(--p-err)"}
+/* fan behind a wire guard: blades turn at a speed that
+   follows the reported fan %, a failed fan stands still; reduced-motion users get no animation */
+function fanSvg(cx,cy,r,f){
+  const v=n=>cssv(n),ok=f&&ENV_OK(f.status)&&(f.speed==null||f.speed>0);
+  const sp=f&&f.speed!=null?f.speed:40,dur=ok?Math.max(.3,1.6-sp/100*1.2):0;
+  let bl="";for(let i=0;i<5;i++)bl+=`<path d="M0,0 C${r*.16},${-r*.16} ${r*.37},${-r*.42} ${r*.21},${-r*.79} C${r*.05},${-r*.74} ${-r*.05},${-r*.37} 0,0Z" transform="rotate(${i*72})" fill="${v("--fp-label")}" opacity=".7"/>`;
+  let g=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${v("--fp-bg2")}"/>
+    <g transform="translate(${cx},${cy})"><g class="${ok?"fanrot":""}" style="${ok?`animation-duration:${dur.toFixed(2)}s`:""}"><circle r="${r}" fill="none"/>${bl}<circle r="${r*.16}" fill="${v("--fp-label")}"/></g></g>`;
+  for(const q of [.34,.58,.82])g+=`<circle cx="${cx}" cy="${cy}" r="${(r*q).toFixed(1)}" fill="none" stroke="${v("--fp-line")}" stroke-width=".9"/>`;
+  return g+`<path d="M${cx},${cy-r} V${cy+r} M${cx-r},${cy} H${cx+r}" stroke="${v("--fp-line")}" stroke-width=".9"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${v("--fp-muted")}" stroke-width="1.4"/>`;
+}
+/* 720DP / 720DT: power supplies and fans are built in (not field-replaceable): drawn as a
+   power inlet and bare fan guards on the chassis, no modules or handles */
+function rearFixed(){const t=((panelSet()[0]||{}).tpl||{}).rear||{};
+  return t.fixed!=null?!!t.fixed:/720D[PT]|710/i.test((S.data.system||{}).model||"")}
+function envLed(x,y,ok){return `<circle cx="${x}" cy="${y}" r="3.6" fill="${ok?"var(--ok)":"var(--p-err)"}"/>`}
+/* Switch Aggregation Group: supplies and fans are named M/N (member/unit); one rear row per member. */
+function envByMember(env){
+  const mem=S.data.members||[];if(!env||mem.length<2||S.data.modular)return null;
+  /* "1/2", "PowerSupply1/2", "FanTray1/2": the first number before a slash is the member */
+  const mOf=x=>{const m=/(\d+)\/\d/.exec(String(x||""));return m?+m[1]:null};
+  const tOf=t=>{const a=mOf(t.label);if(a!=null)return a;const f=(t.fans||[]).find(f=>mOf(f.label)!=null);return f?mOf(f.label):null};
+  if(!env.psus.some(p=>mOf(p.slot)!=null)&&!env.trays.some(t=>tOf(t)!=null))return null;
+  const ids=[...new Set([...env.psus.map(p=>mOf(p.slot)),...env.trays.map(tOf)].filter(x=>x!=null))].sort((a,b)=>a-b);
+  const rows=ids.map(m=>({member:m,env:Object.assign({},env,{psus:env.psus.filter(p=>mOf(p.slot)===m),trays:env.trays.filter(t=>tOf(t)===m)})}));
+  // never drop what could not be matched to a member: show it in its own row
+  const lp=env.psus.filter(p=>mOf(p.slot)==null),lt=env.trays.filter(t=>tOf(t)==null);
+  if(lp.length||lt.length)rows.push({member:null,env:Object.assign({},env,{psus:lp,trays:lt})});
+  if(env.trays.length)for(const r of rows)if(!r.env.trays.length)r.env.coolingNoTrays=true;
+  return rows;
+}
+/* Modular chassis rear (CCS-755 / 758): power supplies in a column on each side, fan
+   modules in two columns in the middle (photos of the 755 / 758 rear, 2026-11).
+   Slot numbering on the drawing (left column top-down, then right) is not verified yet. */
+function drawChassisRear(svg){
+  const env=S.data.env,sys=S.data.system,v=n=>cssv(n),tip=t=>` data-tip="${esc(t)}"`;
+  if(!env)return drawRearRow(svg,null,"",true);
+  const psus=env.psus.slice(),trays=env.trays.slice();
+  const nl=Math.ceil(psus.length/2),L=psus.slice(0,nl),R=psus.slice(nl);
+  const rows=Math.max(nl,R.length,Math.ceil(trays.length/2),...trays.map(t=>/^[12]\/(\d+)$/.test(t.label)?+t.label.split("/")[1]:0),1),RH=70,PW=200,FW=170,W=2*PW+2*FW+70,H=36+rows*(RH+8)+8;
+  const af=/front.?to.?(back|rear)/i.test(env.airflow||"")?"airflow front-to-rear":/(back|rear).?to.?front/i.test(env.airflow||"")?"airflow rear-to-front":"";
+  let o=`<defs><pattern id="rgrille" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.7" fill="${v("--fp-muted")}"/></pattern></defs><rect x="1" y="1" width="${W-2}" height="${H-2}" rx="7" fill="${v("--fp-bg1")}" stroke="${v("--fp-line")}"/>
+  <text x="10" y="17" font-family="system-ui"><tspan fill="${v("--fp-model")}" font-size="11" font-weight="700">${esc(sys.hostname)}</tspan><tspan fill="${v("--fp-label")}" font-size="10" dx="8">${esc((sys.model||"").replace(/^(DCS|CCS)-/,""))} · rear${af?" · "+af:""}</tspan></text>`;
+  const psu=(p,x,y)=>{const missing=/notinserted|notpresent|absent/i.test(p.state),ok=ENV_OK(p.state);
+    if(missing)return `<g${tip("Power supply "+p.slot+": not inserted")}><rect x="${x}" y="${y}" width="${PW}" height="${RH}" rx="6" fill="none" stroke="${v("--fp-tile-line")}" stroke-dasharray="3 2"/><text x="${x+PW/2}" y="${y+RH/2+4}" text-anchor="middle" font-size="11" fill="${v("--fp-muted")}" font-family="system-ui">PSU ${esc(p.slot)} · empty</text></g>`;
+    const wt=p.watts!=null?Math.round(p.watts)+" W":(ok?"OK":"0 W"),cap=p.capacity?" / "+Math.round(p.capacity)+" W":"",
+      ex=ok?[p.temp!=null?Math.round(p.temp)+"°C":"",p.model||""].filter(Boolean).join(" · "):(/powerloss|unknown/i.test(p.state||"")?"no power":esc(p.state||"?"));
+    return `<g${tip("Power supply "+p.slot+": "+p.state+(p.model?"\n"+p.model:"")+(p.watts!=null?"\noutput "+Math.round(p.watts)+" W"+(p.capacity?" of "+Math.round(p.capacity)+" W":""):"")+(p.temp!=null?"\n"+Math.round(p.temp)+" °C":""))}>
+      <rect x="${x}" y="${y}" width="${PW}" height="${RH}" rx="6" fill="${v("--fp-tile")}" stroke="${ok?v("--fp-tile-line"):"var(--p-err)"}" stroke-width="${ok?1:2.5}"/>
+      ${envLed(x+10,y+10,ok)}<text x="${x+18}" y="${y+14}" font-size="10" font-weight="700" fill="${v("--fp-label")}" font-family="system-ui">PSU ${esc(p.slot)}</text>
+      <rect x="${x+10}" y="${y+20}" width="${RH-28}" height="${RH-28}" rx="3" fill="url(#rgrille)" stroke="${v("--fp-line")}"/>
+      <rect x="${x+RH-8}" y="${y+22}" width="26" height="18" rx="3" fill="#3f454e"/><path d="M${x+RH},${y+27} v8 M${x+RH+10},${y+27} v8" stroke="#d1d5db" stroke-width="2" stroke-linecap="round"/>
+      <text x="${x+PW-9}" y="${y+RH-20}" font-size="12" font-weight="700" fill="${ok?v("--fp-model"):"var(--p-err)"}" text-anchor="end" font-family="system-ui">${wt}<tspan font-weight="400" font-size="9.5" fill="${v("--fp-label")}">${cap}</tspan></text>
+      ${ex?`<text x="${x+PW-9}" y="${y+RH-8}" font-size="9" fill="${ok?v("--fp-label"):"var(--p-err)"}" text-anchor="end" font-family="system-ui">${ex}</text>`:""}</g>`};
+  const tray=(t,x,y)=>{
+    if(/notinserted|notpresent|absent/i.test(t.status||""))return `<g${tip("Fan "+t.label+": not inserted")}><rect x="${x}" y="${y}" width="${FW}" height="${RH}" rx="6" fill="none" stroke="${v("--fp-tile-line")}" stroke-dasharray="3 2"/><text x="${x+FW/2}" y="${y+RH/2+4}" text-anchor="middle" font-size="11" fill="${v("--fp-muted")}" font-family="system-ui">Fan ${esc(t.label)} · empty</text></g>`;
+    if(!t.status&&!t.fans.length)return `<g${tip("Fan "+t.label+(t.model?" ("+t.model+")":"")+"\nstatus not reported by this switch (show inventory only)")}><rect x="${x}" y="${y}" width="${FW}" height="${RH}" rx="6" fill="${v("--fp-tile")}" stroke="${v("--fp-tile-line")}"/>${fanSvg(x+30,y+RH/2,18,null)}<text x="${x+FW-10}" y="${y+RH/2+4}" text-anchor="end" font-size="11" font-weight="700" fill="${v("--fp-model")}" font-family="system-ui">Fan ${esc(t.label)}</text></g>`;
+    const ok=ENV_OK(t.status)&&t.fans.every(f=>ENV_OK(f.status));
+    let g=`<g${tip("Fan "+t.label+": "+(t.status||"?")+"\n"+t.fans.map(f=>"fan "+f.label+": "+(f.status||"?")+(f.speed!=null?" · "+Math.round(f.speed)+"%":"")).join("\n"))}>
+      <rect x="${x}" y="${y}" width="${FW}" height="${RH}" rx="6" fill="${v("--fp-tile")}" stroke="${ok?v("--fp-tile-line"):"var(--p-err)"}" stroke-width="${ok?1:2.5}"/>`;
+    (t.fans.length?t.fans:[null]).slice(0,2).forEach((f,i)=>g+=fanSvg(x+40+i*52,y+RH/2+4,22,f));
+    const sp=t.fans[0]&&t.fans[0].speed!=null?Math.round(t.fans[0].speed)+"%":"";
+    return g+envLed(x+10,y+10,ok)+`<text x="${x+18}" y="${y+14}" font-size="10" font-weight="700" fill="${v("--fp-label")}" font-family="system-ui">FAN ${esc(t.label)}</text><text x="${x+FW-8}" y="${y+RH-7}" text-anchor="end" font-size="9.5" fill="${ok?v("--fp-label"):"var(--p-err)"}" font-family="system-ui">${ok?sp:"failed"}</text></g>`};
+  L.forEach((p,i)=>o+=psu(p,14,30+i*(RH+8)));
+  /* 'show system environment cooling' labels chassis fan modules column/row ("1/1".."2/3"
+     on a lab CCS-755): place them that way; otherwise fill two columns row by row */
+  const cr=trays.every(t=>/^[12]\/\d+$/.test(t.label));
+  trays.forEach((t,i)=>{const [c,r]=cr?t.label.split("/").map(Number):[i%2+1,Math.floor(i/2)+1];
+    o+=tray(t,PW+35+(c-1)*(FW+8),30+(r-1)*(RH+8))});
+  R.forEach((p,i)=>o+=psu(p,W-14-PW,30+i*(RH+8)));
+  /* modular chassis: one enclosure around all slots (rack ears, model on top) so it reads
+     as a single chassis, not as separate switches like a SWAG */
+  const CH=S.data.modular?{side:22,top:26,bot:12}:null,
+    VW=CH?W+2*CH.side:W,VH=CH?H+CH.top+CH.bot:H;
+  svg.setAttribute("viewBox",`0 0 ${VW} ${VH}`);svg.style.maxWidth=Math.round(VW*1.6)+"px";svg.style.minWidth=Math.min(760,VW)+"px";
+  svg.innerHTML=o;
+}
+function drawRear(){
+  if(S.data.modular)return drawChassisRear($("#panel"));
+  const svg=$("#panel"),rows=envByMember(S.data.env);
+  if(!rows)return drawRearRow(svg,S.data.env,"",true);
+  let out="",yo=0,W=0;
+  for(const r of rows){const x=drawRearRow(null,r.env,r.member!=null?" · member "+r.member:" · other units");W=Math.max(W,x.W);out+=`<g transform="translate(0,${yo})">${x.svg}</g>`;yo+=x.H+8}
+  svg.setAttribute("viewBox",`0 0 ${W} ${yo-8}`);svg.style.maxWidth=Math.round(W*1.6)+"px";svg.style.minWidth=Math.min(760,W)+"px";
+  svg.innerHTML=out;
+}
+function drawRearRow(svg,env,cap){
+  const sys=S.data.system,v=n=>cssv(n);
+  /* same width as the front view: compact (710) switches stay compact at the rear too */
+  const fps=panelSet(),frontW=Math.max(...fps.map(q=>q.L.width));
+  /* and the same height as one front chassis, so switching Front/Rear does not change the size */
+  const frontH=Math.max(118,fps[0].L.height);
+  /* per-model rear layout from the template ("rear": {"psus": "right"}, e.g. 720XP-48ZC2) */
+  const rl=((fps[0]||{}).tpl||{}).rear||null,psR=!!(rl&&rl.psus==="right");
+  const trayW0=t=>Math.max(78,Math.max(1,t.fans.length)*58+16);let trayFill=0;
+  const trayW=t=>Math.max(trayW0(t),trayFill);
+  const nP=env?env.psus.length:0,fansW=env?(env.trays.length?env.trays.reduce((a,t)=>a+trayW(t)+10,0)-10:130):0;
+  let psuW=170;const need=pw=>32+nP*(pw+12)+fansW+(nP?12:0);
+  if(env&&need(psuW)>frontW)psuW=Math.max(140,Math.floor((frontW-32-fansW-(nP?12:0))/Math.max(1,nP))-12);
+  const W=env?frontW:Math.max(frontW,600),H=frontH;
+  /* when PSUs + fans need more room than the front panel is wide (compact 710), draw them
+     at their natural width (Wd) and scale that part down, so the frame keeps the front size */
+  const Wd=env?Math.max(frontW,need(psuW)):W,k=Math.min(1,frontW/Wd);
+  if(svg){svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.maxWidth=Math.round(W*1.6)+"px";svg.style.minWidth=Math.min(760,W)+"px";}
+  const done=o=>{if(svg)svg.innerHTML=o;return {svg:o,W,H}};
+  let o=`<rect x="1" y="1" width="${W-2}" height="${H-2}" rx="7" fill="${v("--fp-bg1")}" stroke="${v("--fp-line")}"/>
+  <text x="10" y="15" font-family="system-ui"><tspan fill="${v("--fp-model")}" font-size="11" font-weight="700">${esc(sys.hostname)}${cap}</tspan><tspan fill="${v("--fp-label")}" font-size="10" dx="8">rear${env&&/front.?to.?(back|rear)/i.test(env.airflow||"")?" · airflow front-to-rear":env&&/(back|rear).?to.?front/i.test(env.airflow||"")?" · airflow rear-to-front":""}${env&&env.ambient!=null?" · ambient "+env.ambient+"°C":""}</tspan></text>`;
+  if(!env){o+=`<text x="${W/2}" y="${H/2+4}" text-anchor="middle" font-size="12" fill="${v("--fp-muted")}" font-family="system-ui">This switch did not report power supplies or fans (show environment power / cooling)</text>`;return done(o)}
+  o+=`<defs><pattern id="rgrille" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.7" fill="${v("--fp-muted")}"/></pattern></defs>`;
+  o+="<!--body-->";const FIX=rearFixed();
+  const y=28,h=H-28-12,dy=Math.round((h-76)/2),tip=t=>` data-tip="${esc(t)}"`;
+  const af=/front.?to.?(back|rear)/i.test(env.airflow||"")?{t:"airflow front-to-rear"}:
+           /(back|rear).?to.?front/i.test(env.airflow||"")?{t:"airflow rear-to-front"}:null;
+  const psus=env.psus.slice();if(rl&&rl.psuOrder==="reverse")psus.reverse();
+  /* a single built-in supply (fanless 710: inlet "PS1" at the far left, photo 2026-11-20) */
+  const left=!psR&&(psus.length>1||(FIX&&psus.length===1))?[psus.shift()]:[],right=psus;
+  const psuBox=(p,px)=>{
+    const missing=/notinserted|notpresent|absent/i.test(p.state),ok=ENV_OK(p.state);
+    let g=`<g${tip("Power supply "+p.slot+": "+p.state+(p.model?"\n"+p.model:"")+(p.watts!=null&&!missing?"\noutput "+Math.round(p.watts)+" W"+(p.capacity?" of "+Math.round(p.capacity)+" W":""):"")+(p.inVolts!=null&&!missing?"\ninput "+Math.round(p.inVolts)+" V":"")+(p.temp!=null&&!missing?"\ntemperature "+Math.round(p.temp)+"°C":"")+(p.fan?"\nfan: "+p.fan.status+(p.fan.speed!=null?" · "+Math.round(p.fan.speed)+"%":""):"")+(af&&!missing?"\n"+af.t:""))}>`;
+    if(missing)return g+`<rect x="${px}" y="${y}" width="${psuW}" height="${h}" rx="6" fill="none" stroke="${v("--fp-tile-line")}" stroke-dasharray="3 2"/><text x="${px+psuW/2}" y="${y+h/2+4}" text-anchor="middle" font-size="11" fill="${v("--fp-muted")}" font-family="system-ui">PSU ${esc(p.slot)} · empty</text></g>`;
+    const wt=ok?(p.watts!=null?Math.round(p.watts)+" W":"OK"):(p.watts!=null?Math.round(p.watts)+" W":"0 W"),
+      cap=p.capacity?" / "+Math.round(p.capacity)+" W":"",
+      ex=ok?[p.temp!=null?Math.round(p.temp)+"°C":"",p.model||""].filter(Boolean).join(" · "):(/powerloss|unknown/i.test(p.state||"")?"no power":esc(p.state||"?")),
+      tc=ok?v("--fp-model"):"var(--p-err)",F=FIX;
+    if(F){/* built-in supply: an IEC inlet on the chassis */
+      if(!ok)g+=`<rect x="${px}" y="${y}" width="${psuW}" height="${h}" rx="6" fill="none" stroke="var(--p-err)" stroke-width="2.5"/>`;
+      const ix=px+12,iy=y+h/2-12;
+      g+=`<rect x="${ix-4}" y="${iy-4}" width="40" height="32" rx="3" fill="${v("--fp-tile")}" stroke="${v("--fp-tile-line")}"/><path d="M${ix+4},${iy} h24 l4,6 v12 l-4,6 h-24 l-4,-6 v-12 z" fill="#3f454e"/><path d="M${ix+10},${iy+8} v8 M${ix+16},${iy+8} v8 M${ix+22},${iy+8} v8" stroke="#d1d5db" stroke-width="2" stroke-linecap="round"/>`;
+      g+=envLed(ix+50,y+h/2-10,ok)+`<text x="${ix+58}" y="${y+h/2-6}" font-size="10.5" font-weight="700" fill="${v("--fp-model")}" font-family="system-ui">PSU ${esc(p.slot)}</text>`;
+      g+=`<text x="${ix+46}" y="${y+h/2+9}" font-size="11" font-weight="700" fill="${tc}" font-family="system-ui">${wt}<tspan font-weight="400" font-size="9.5" fill="${v("--fp-label")}">${cap}</tspan></text>`;
+      if(ex)g+=`<text x="${ix+46}" y="${y+h/2+22}" font-size="9" fill="${ok?v("--fp-label"):"var(--p-err)"}" font-family="system-ui">${ex}</text>`;
+      return g+`</g>`}
+    /* hot-swap module: LED + name, grille, AC inlet, handle; output over capacity */
+    g+=`<rect x="${px}" y="${y}" width="${psuW}" height="${h}" rx="6" fill="${v("--fp-tile")}" stroke="${ok?v("--fp-tile-line"):"var(--p-err)"}" stroke-width="${ok?1:2.5}"/>`;
+    g+=envLed(px+10,y+10,ok)+`<text x="${px+18}" y="${y+14}" font-size="10" font-weight="700" fill="${v("--fp-label")}" font-family="system-ui">PSU ${esc(p.slot)}</text>`;
+    const gs=Math.min(h-30,Math.round(psuW*.28));
+    g+=`<rect x="${px+10}" y="${y+21}" width="${gs}" height="${gs}" rx="3" fill="url(#rgrille)" stroke="${v("--fp-line")}"/>`;
+    const sx=px+gs+20;
+    g+=`<rect x="${sx}" y="${y+23}" width="28" height="20" rx="3" fill="#3f454e"/><path d="M${sx+9},${y+29} v8 M${sx+19},${y+29} v8" stroke="#d1d5db" stroke-width="2" stroke-linecap="round"/>`;
+    if(psuW>=160)g+=`<path d="M${sx+44},${y+20} h${psuW-gs-80} a6,6 0 0 1 6,6 v12 a6,6 0 0 1 -6,6 h-${psuW-gs-80}" fill="none" stroke="${v("--fp-muted")}" stroke-width="3.2" stroke-linecap="round"/>`;
+    g+=`<text x="${px+psuW-9}" y="${y+h-21}" font-size="12" font-weight="700" fill="${tc}" text-anchor="end" font-family="system-ui">${wt}<tspan font-weight="400" font-size="9.5" fill="${v("--fp-label")}">${cap}</tspan></text>`;
+    if(ex)g+=`<text x="${px+psuW-9}" y="${y+h-8}" font-size="9" fill="${ok?v("--fp-label"):"var(--p-err)"}" text-anchor="end" font-family="system-ui">${ex}</text>`;
+    return g+`</g>`;
+  };
+  const trayBox=(t,x0)=>{
+    const w=trayW(t),ok=ENV_OK(t.status)&&t.fans.every(f=>ENV_OK(f.status)),F=FIX;
+    let g=`<g${tip("Fan "+t.label+": "+(t.status||"?")+"\n"+t.fans.map(f=>"fan "+f.label+": "+(f.status||"?")+(f.speed!=null?" · "+Math.round(f.speed)+"%":"")).join("\n")+(af?"\n"+af.t:""))}>`;
+    if(!F||!ok)g+=`<rect x="${x0}" y="${y}" width="${w}" height="${h}" rx="6" fill="${F?"none":v("--fp-tile")}" stroke="${ok?v("--fp-tile-line"):"var(--p-err)"}" stroke-width="${ok?1:2.5}"/>`;
+    const fs=(t.fans.length?t.fans:[null]),n=fs.length,r=Math.max(12,Math.min((h-26)/2,(w-12)/n/2-4));
+    fs.forEach((f,i)=>g+=fanSvg(x0+w/(n*2)*(2*i+1),y+h/2+3,r,f));
+    g+=envLed(x0+10,y+10,ok)+`<text x="${x0+18}" y="${y+14}" font-size="10" font-weight="700" fill="${v("--fp-label")}" font-family="system-ui">FAN ${esc(t.label)}</text>`;
+    const sp=t.fans[0]&&t.fans[0].speed!=null?Math.round(t.fans[0].speed)+"%":"";
+    g+=`<text x="${x0+w-7}" y="${y+h-6}" font-size="9.5" fill="${ok?v("--fp-label"):"var(--p-err)"}" text-anchor="end" font-family="system-ui">${ok?sp:"failed"}</text>`;
+    return g+`</g>`;
+  };
+  let lx=16;for(const p of left){o+=psuBox(p,lx);lx+=psuW+12}
+  const rw=right.length*psuW+Math.max(0,right.length-1)*12;let rx=Wd-16-rw;
+  /* real-panel layout: fan modules share the width left of the power supplies */
+  if(psR&&env.trays.length){const n=env.trays.length;trayFill=Math.min(psuW,Math.floor((rx-12-lx-10*(n-1))/n))}
+  const tw=env.trays.reduce((a,t)=>a+trayW(t)+10,0)-10;
+  /* psus "right": fans sit right next to the supplies, as on the real panel */
+  let tx=env.trays.length?(psR?Math.max(lx+12,rx-12-tw):Math.max(lx+12,(lx+rx)/2-tw/2)):lx;
+  if(!env.trays.length&&env.coolingKnown&&!env.coolingNoTrays){
+    /* fanless (710XP / 710P): ground screw, lock slot, a wide vent and the label, like the real rear */
+    const x0=lx+8,cy=y+h/2,vx=x0+50,lab=rx-vx-110>=80,vw=Math.max(40,lab?rx-vx-110:rx-vx-8);
+    o+=`<g${tip("Fanless switch: passive cooling through the vents (no fans to monitor)")}>
+      <circle cx="${x0+8}" cy="${cy-8}" r="6" fill="${v("--fp-tile")}" stroke="${v("--fp-muted")}"/><path d="M${x0+4},${cy-8} h8 M${x0+8},${cy-12} v8" stroke="${v("--fp-muted")}" stroke-width="1.2"/>
+      <rect x="${x0+28}" y="${cy-2}" width="5" height="10" rx="1.5" fill="${v("--fp-label")}"/>
+      <rect x="${vx}" y="${y+10}" width="${vw}" height="${h-20}" rx="4" fill="url(#rgrille)" opacity=".8"/>
+      <text x="${vx+vw/2}" y="${y+h-1}" text-anchor="middle" font-size="9" fill="${v("--fp-muted")}" font-family="system-ui">fanless</text>
+      ${lab?`<rect x="${vx+vw+16}" y="${cy-16}" width="76" height="32" rx="2" fill="${v("--fp-tile")}" stroke="${v("--fp-tile-line")}"/>`+
+        [0,1,2].map(i=>`<path d="M${vx+vw+22},${cy-10+i*10} h64" stroke="${v("--fp-muted")}" stroke-width="3" stroke-dasharray="1 1.4 2 1"/>`).join(""):""}</g>`}
+  else if(!env.trays.length){const fk=env.coolingKnown,cw=130;tx=(lx+rx)/2-cw/2;
+    o+=`<g${tip(fk?"No fan modules reported: fanless model, or fans are not field-replaceable":"Fan information is not available on this switch / EOS release (show system environment cooling)")}><rect x="${tx}" y="${y}" width="${cw}" height="${h}" rx="6" fill="none" stroke="${v("--fp-tile-line")}" stroke-dasharray="3 2"/><text x="${tx+cw/2}" y="${y+h/2+4}" text-anchor="middle" font-size="11" fill="${v("--fp-muted")}" font-family="system-ui">${env.coolingNoTrays?"fans: see below":fk?"fanless":"fans: no data"}</text></g>`}
+  for(const t of env.trays){o+=trayBox(t,tx);tx+=trayW(t)+10}
+  for(const p of right){o+=psuBox(p,rx);rx+=psuW+12}
+  if(k<1){const i=o.indexOf("<!--body-->");o=o.slice(0,i)+`<g transform="translate(0,${(28+h*(1-k)/2).toFixed(1)}) scale(${k.toFixed(4)}) translate(0,-28)">`+o.slice(i)+`</g>`}
+  return done(o);
+}
+$("#panel").addEventListener("mousemove",e=>{
+  if(VIEW!=="rear")return;const g=e.target.closest("[data-tip]"),t=$("#tip");
+  if(!g){if(t.dataset.src==="env")t.classList.add("hidden");return}
+  t.className="tip text";t.dataset.src="env";t.innerHTML=esc(g.dataset.tip).replace(/\n/g,"<br>");
+  t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=(e.clientY+16)+"px";
+});
+$("#panel").addEventListener("mouseleave",()=>{const t=$("#tip");if(t.dataset.src==="env")t.classList.add("hidden")});
+/* Front panels to draw: one per member switch on a Switch Aggregation Group (ports
+   EthernetM/P, member models from show inventory), otherwise the switch itself. */
+/* Modular chassis (750 series): supervisors on top, then every linecard slot in order,
+   empty slots included. Slots come from show inventory; a CCS-755 has 5 linecard slots
+   (3-7) and a CCS-758 8 (3-10) after the two supervisor slots. */
+const CHASSIS_SLOTS={"755":[1,2,3,4,5,6,7],"758":[1,2,3,4,5,6,7,8,9,10]};
+/* A supervisor has only a few uplinks (4 x SFP on Sup25, 2 x QSFP on Sup100) and MGMT:
+   one short row, so a supervisor card is much lower than a linecard. */
+const SUP_H=82;
+function supCompact(L){
+  const ys=L.items.map(it=>it.y);if(!ys.length){L.height=SUP_H;L.mgmtRight=true;for(const e of L.extras)e.y=34;return}
+  const dy=34-Math.min(...ys);
+  const one=new Set(L.items.map(it=>it.y)).size<=1;
+  for(const it of L.items){it.y+=dy;if(one){it.labelPos="t";it.flip=false}}
+  for(const e of L.extras)e.y=34;
+  for(const v of L.vents)v.y+=dy;
+  L.capY=Math.max(...L.items.map(it=>it.y+30),60)+10;
+  L.height=Math.max(SUP_H,L.capY+(L.caps.length?14:4));
+  L.width=Math.max(...L.items.map(it=>it.x+tileW(it.kind)),0)+60;
+  L.mgmtRight=true;
+}
+function chassisPanels(){
+  const d=S.data,sys=d.system,mt=d.memberTemplates||{},mm=d.memberModels||{};
+  const cs=new Map((d.chassisSlots||[]).map(c=>[c.slot,c]));
+  const fam=(/(?:^|-)(75[58])-/.exec(sys.model||"")||[])[1];
+  const nums=[...new Set([...(CHASSIS_SLOTS[fam]||[]),...cs.keys(),...(d.members||[])])].sort((a,b)=>a-b);
+  let mgmtDone=false;
+  return nums.map(n=>{
+    const c=cs.get(n)||{slot:n,kind:fam&&n<=2?"sup":"lc",model:mm[n]||""};
+    const ps=d.ports.filter(p=>p.member===n),x=mt[n],sup=c.kind==="sup";
+    if(!c.model&&!ps.length)return {member:n,kind:c.kind,model:"",empty:true,sup,tpl:{name:"empty",blocks:[]},L:{items:[],extras:[],vents:[],caps:[],width:300,height:sup?SUP_H:34}};
+    let t=x&&x.match==="exact"?x:(ps.length?genericTemplate(ps):{name:"supervisor",blocks:[],extras:["mgmt"]});
+    if(sup&&!mgmtDone)t=Object.assign({},t,{extras:["mgmt"]});
+    const L=layout(ps,t,c.model||sys.model);
+    if(!sup||mgmtDone)L.extras=[];
+    if(sup&&L.extras.length)mgmtDone=true;
+    if(sup)supCompact(L);
+    return {member:n,kind:c.kind,model:c.model||mm[n]||"",tpl:t,L,sup};
+  });
+}
+function panelSet(){
+  const d=S.data,sys=d.system,mem=d.members||[];
+  if(d.modular)return chassisPanels();
+  if(mem.length>1||(mem.length===1&&mem[0])){
+    const mt=d.memberTemplates||{},mm=d.memberModels||{};
+    return mem.map((m,i)=>{const ps=d.ports.filter(p=>p.member===m),x=mt[m];
+      const t=x&&x.match==="exact"?x:genericTemplate(ps);
+      const L=layout(ps,t,mm[m]||sys.model);
+      if(i)L.extras=[];   // Management1 belongs to the group: draw it once, keep the same spacing
+      return {member:m,model:mm[m]||"",tpl:t,L}});
+  }
+  const tpl=d.template&&d.template.match==="exact"?d.template:genericTemplate(d.ports);
+  return [{member:0,tpl,L:layout(d.ports,tpl,sys.model)}];
+}
+/* SWAG: links between member switches (backplane from LLDP-SWAG, configured-but-missing
+   backplane ports, front-panel loops), drawn as lines next to the ports */
+const SWAG_COL={ok:"#7c3aed",warn:"#f59e0b",down:"#dc2626"};
+let SWAG_SHOW=true;try{SWAG_SHOW=localStorage.getItem("eosview-swag-links")!=="0"}catch(e){}
+function swagToggle(){SWAG_SHOW=!SWAG_SHOW;try{localStorage.setItem("eosview-swag-links",SWAG_SHOW?"1":"0")}catch(e){}
+  const b=$("#swagTgl");if(b){b.textContent=SWAG_SHOW?"Hide links":"Show links";b.setAttribute("aria-pressed",SWAG_SHOW)}drawPanel()}
+function swagRole(m){const sw=S.data.swag;if(!sw)return"";const r=(sw.roles||{})[m]||"";
+  if(sw.active&&String(sw.active)===String(m))return" · active supervisor";
+  return r?" · "+(/supervisor/i.test(r)?"supervisor":r.toLowerCase()):""}
+function swagLinkText(l){const sh=n=>n?n.replace(/^Ethernet/,"Et"):"?";
+  return (l.kind==="member"?"Link between members ":"SWAG backplane ")+sh(l.a)+(l.b?" ↔ "+sh(l.b):" (no neighbor)")+
+    (l.why.length?"\n"+l.why.join("\n"):"\nOK")}
+function swagLinksSvg(POS,T,W){const sw=S.data.swag;if(!SWAG_SHOW||!sw||!sw.links||!sw.links.length)return"";
+  /* route: out of the right side of the port, down through the first wide
+     gap to the right, rounded corners, and a label pill at the right edge of the panel */
+  const cols=[...new Set(Object.values(POS).map(p=>p.x+","+(p.x+p.w)))].map(t=>t.split(",").map(Number)).sort((a,b)=>a[0]-b[0]);
+  const gapAfter=x=>{let e=x;for(const [l,r] of cols){if(r<=e)continue;if(l-e>=24)return e;e=Math.max(e,r)}return e};
+  const sh=n=>n?n.replace(/^Ethernet/,"Et"):"?";
+  let o='<g class="swl">',lines="",pills="";
+  sw.links.forEach((l,k)=>{const A=POS[l.a],Z=l.b?POS[l.b]:null;if(!A)return;const col=SWAG_COL[l.status]||SWAG_COL.down,
+      dash=l.status==="ok"?"":' stroke-dasharray="5 4"',tt=esc(swagLinkText(l));
+    for(const P of [A,Z])if(P)o+=`<rect x="${P.x-2}" y="${P.y-2}" width="${P.w+4}" height="${T+4}" rx="6" fill="none" stroke="${col}" stroke-width="1.8" pointer-events="none"/>`;
+    const ax=A.x+A.w+2,ay=A.y+T/2,lab=Z?sh(l.a)+"↔"+sh(l.b)+(l.status==="down"?" down":""):sh(l.a)+" no neighbor";
+    const pw=lab.length*5.4+14,px=W-pw-4;
+    if(!Z){const bx=gapAfter(ax)+8;
+      lines+=`<g><title>${tt}</title><path d="M${ax},${ay} H${bx}" fill="none" stroke="${col}" stroke-width="2"${dash}/><line x1="${bx}" y1="${ay}" x2="${px}" y2="${ay}" stroke="${col}" stroke-width="1"/></g>`;
+      pills+=`<g><title>${tt}</title><rect x="${px}" y="${ay-8}" width="${pw}" height="16" rx="8" fill="${col}"/><text x="${px+7}" y="${ay+3.5}" font-size="9.5" font-weight="700" fill="#fff" font-family="system-ui">${esc(lab)}</text></g>`;return}
+    const zx=Z.x+Z.w+2,zy=Z.y+T/2,bx=gapAfter(Math.max(ax,zx))+8+(k%5)*7,r=Math.min(10,Math.abs(zy-ay)/2),sg=zy>ay?1:-1,
+      d=`M${ax},${ay} H${bx-r} Q${bx},${ay} ${bx},${ay+sg*r} V${zy-sg*r} Q${bx},${zy} ${bx-r},${zy} H${zx}`,my=(ay+zy)/2;
+    lines+=`<g><title>${tt}</title><path d="${d}" fill="none" stroke="transparent" stroke-width="8"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"${dash}/><line x1="${bx}" y1="${my}" x2="${px}" y2="${my}" stroke="${col}" stroke-width="1"/></g>`;
+    pills+=`<g><title>${tt}</title><rect x="${px}" y="${my-8}" width="${pw}" height="16" rx="8" fill="${col}"/><text x="${px+7}" y="${my+3.5}" font-size="9.5" font-weight="700" fill="#fff" font-family="system-ui">${esc(lab)}</text></g>`});
+  return o+lines+pills+"</g>"}
+function swagOpen(){const sw=S.data.swag;if(!sw)return;const sh=n=>n?esc(n.replace(/^Ethernet/,"Et")):"–";
+  const st={ok:"OK",warn:"Check",down:"Problem"};
+  const rows=sw.links.map(l=>`<tr><td class="mono">${sh(l.a)}</td><td class="mono">${sh(l.b)}</td><td>${l.kind==="member"?"Member link":"Backplane"}${l.channel?` <span class="muted">(${esc(l.channel)})</span>`:""}</td>
+    <td style="white-space:normal;max-width:340px"><span class="dot" style="background:${SWAG_COL[l.status]}"></span>${st[l.status]||l.status}${l.why.length?`<div class="muted" style="font-size:12px">${l.why.map(esc).join("<br>")}</div>`:""}</td></tr>`).join("");
+  const mem=(S.data.members||[]).map(m=>`<tr><td>Member ${m}</td><td>${esc(swagRole(m).replace(/^ · /,"")||"–")}</td><td class="mono">${esc((S.data.memberModels||{})[m]||"")}</td></tr>`).join("");
+  const r=sw.reach,notes=[];
+  if(sw.split)notes.push(`<div style="border:2px solid var(--p-err);border-radius:8px;padding:8px 12px;margin-bottom:8px"><b>The members are not all connected</b> by working backplane links.</div>`);
+  if(sw.spof&&sw.spof.length)notes.push(`<div style="border:2px solid var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:8px"><b>Single point of failure:</b> if member ${sw.spof.join(", ")} fails, the other members lose the backplane path between them. A backplane link between the other members (a ring) removes this risk.</div>`);
+  if(r&&r.bad.length)notes.push(`<div style="border:2px solid var(--p-err);border-radius:8px;padding:8px 12px;margin-bottom:8px"><b>Not reachable:</b> ${r.bad.map(b=>"member "+esc(b.from)+" → "+esc(b.to)+" ("+esc(b.status)+")").join(", ")}</div>`);
+  gOpen("SWAG links between members",`<div style="font-size:13.5px;line-height:1.5;max-width:720px">${notes.join("")}
+    ${r?`<p style="margin:4px 0 10px">${r.badPairs?`Member pairs that reach each other: <b>${r.total-r.badPairs} of ${r.total}</b>`:`<b>All ${r.members||""} members reach each other</b>`} (show swag reachability).</p>`:""}
+    <table class="gtable" style="width:100%"><thead><tr><th>Port</th><th>Other end</th><th>Type</th><th>State</th></tr></thead><tbody>${rows}</tbody></table>
+    <h3 style="font-size:13px;margin:14px 0 4px">Members</h3><table class="gtable"><tbody>${mem}</tbody></table>
+    <div class="muted" style="font-size:12px;margin-top:10px">Backplane links come from LLDP (SWAG part of show lldp neighbors detail), configured backplane ports from show swag onboarding configuration (this member only). A link between two members that is not a backplane link (its LLDP neighbor is this same switch, e.g. the cable closing a ring) is shown as a member link. Refreshed once a minute.${sw.known?"":" This switch did not report LLDP SWAG details."}</div></div>`)}
+function drawPanel(){
+  document.querySelectorAll("#viewSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
+  ["#legend","#tplName","#faceHint"].forEach(s=>{const e=$(s);if(e)e.style.visibility=VIEW==="rear"?"hidden":""});
+  if(VIEW==="rear"){const t=$("#tip");if(t.dataset.src==="env"||t.dataset.src==="port")t.classList.add("hidden");return drawRear()}
+  const svg=$("#panel"),sys=S.data.system,v=n=>cssv(n),T=30;
+  /* one chassis per member switch on a Switch Aggregation Group, else one */
+  const panels=panelSet(),tpl=panels[0].tpl,GAP=8,multi=panels.length>1;
+  /* one card per row (each chassis slot on its own row, like the real chassis) */
+  const rows=[];for(const q of panels){
+    rows.push([q])}
+  const W=Math.max(...rows.map(rw=>rw.length>1?rw.reduce((a,q)=>a+q.L.width,0)+GAP*(rw.length-1):rw[0].L.width)),
+    H=rows.reduce((a,rw)=>a+Math.max(...rw.map(q=>q.L.height))+GAP,0)-GAP;
+  /* modular chassis: one enclosure around all slots (rack ears, model on top) so it reads
+     as a single chassis, not as separate switches like a SWAG */
+  const CH=S.data.modular?{side:22,top:26,bot:12}:null,
+    VW=CH?W+2*CH.side:W,VH=CH?H+CH.top+CH.bot:H;
+  svg.setAttribute("viewBox",`0 0 ${VW} ${VH}`);svg.style.maxWidth=Math.round(VW*1.6)+"px";svg.style.minWidth=Math.min(760,VW)+"px";
+  let o=`<defs><pattern id="vent" width="9" height="8" patternUnits="userSpaceOnUse"><path d="M1.5,6.5 L4.5,1.5 L7.5,6.5 Z" fill="${v("--fp-line")}"/></pattern><linearGradient id="gch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${v("--fp-bg1")}"/><stop offset="1" stop-color="${v("--fp-bg2")}"/></linearGradient></defs>`;
+  let yo=0;const POS={};
+  for(const rw of rows){const rh=Math.max(...rw.map(q=>q.L.height)),cw=(W-GAP*(rw.length-1))/rw.length;
+  rw.forEach((q,ri)=>{const L=q.L,xo=ri*(cw+GAP),ph=rw.length>1?rh:L.height;
+    if(q.empty){o+=`<g transform="translate(${xo},${yo})"><rect x="1" y="1" width="${cw-2}" height="${ph-2}" rx="6" fill="${v("--fp-bg2")}" fill-opacity=".45" stroke="${v("--fp-muted")}" stroke-opacity=".7" stroke-dasharray="5 4"/>
+      <text x="12" y="${Math.min(21,ph/2+4)}" font-size="11.5" font-weight="600" fill="${v("--fp-muted")}" font-family="system-ui">${q.kind==="sup"?"Supervisor":"Linecard"} ${q.member} · empty slot</text></g>`;return}
+    if(L.mgmtRight)for(const e of L.extras)e.x=cw-48;
+    o+=`<g transform="translate(${xo},${yo})"><rect x="1" y="1" width="${cw-2}" height="${ph-2}" rx="7" fill="url(#gch)" stroke="${v("--fp-line")}"/>
+    <text x="10" y="15" font-family="system-ui"><tspan fill="${v("--fp-model")}" font-size="11" font-weight="700">${esc(sys.hostname)}${multi?(S.data.modular?(q.kind==="sup"?" · supervisor ":" · linecard ")+q.member:" · member "+q.member+swagRole(q.member)):""}</tspan><tspan fill="${v("--fp-label")}" font-size="10" dx="8">${esc((multi?q.model||"":sys.model).replace(/^(DCS|CCS)-/,""))}${multi&&(S.data.memberSerials||{})[q.member]?" · S/N "+esc(S.data.memberSerials[q.member]):""}</tspan></text>`;
+  for(const vt of L.vents)o+=`<rect x="${vt.x}" y="${vt.y}" width="${vt.w}" height="${vt.h}" rx="6" fill="url(#vent)"/>`;
+  const CAPC={teal:"#14b8a6",navy:"#1e3a8a",blue:"#2563eb",grey:"#6b7280",orange:"#f59e0b"};
+  /* like the real panel: a thin line under the group with a small tab at its right end */
+  for(const c of L.caps||[]){const col=CAPC[c.color]||v("--fp-label"),tw=c.text.length*4.6+10,cy=L.capY||121;
+    o+=`<rect x="${c.x}" y="${cy}" width="${c.w}" height="1.2" fill="${col}" opacity=".7"/><rect x="${c.x+c.w-tw}" y="${cy-4}" width="${tw}" height="9.5" rx="2" fill="${col}"/><text x="${c.x+c.w-tw/2}" y="${cy+3.2}" font-size="7.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="system-ui" letter-spacing=".2">${esc(c.text)}</text>`}
+    const label=(it,w,col)=>`<text x="${it.x+w/2}" y="${it.labelPos==="t"?it.y-4:it.y+T+11}" fill="${col}" font-size="10" text-anchor="middle" font-family="system-ui">${it.label}</text>`;
+    for(const it of L.items){
+      const w=tileW(it.kind),cx=it.x+w/2,cy=it.y+T/2;
+      if(!it.ports.length){ // in the template but not reported by the switch
+        o+=`<rect x="${it.x}" y="${it.y}" width="${w}" height="${T}" rx="5" fill="none" stroke="${v("--fp-tile-line")}" stroke-dasharray="3 2"/>`+label(it,w,v("--fp-muted"));
+        continue;
+      }
+      const st=cageStatus(it.ports),sel=it.ports.some(p=>S.sel.has(p.name));
+      const fill=v(COLORS[st]||"--fp-down");
+      const poe=it.ports[0].poe&&it.ports[0].poe.on;
+      const errs=it.ports.some(portHasErr);
+      for(const p of it.ports)POS[p.name]={x:xo+it.x,y:yo+it.y,w};
+      o+=`<g class="port" data-p="${esc(it.ports[0].name)}">`;
+      o+=`<rect class="body" x="${it.x}" y="${it.y}" width="${w}" height="${T}" rx="5" fill="${sel?v("--fp-sel-bg"):v("--fp-tile")}" stroke="${sel?v("--accent"):v("--fp-tile-line")}" stroke-width="${sel?2.2:1}"/>`;
+      const split=it.ports.length>1&&it.ports.every(p=>p.lane!=null);
+      o+=split?"":it.kind==="rj45"?rj45Icon(cx,cy,fill,it.flip):cageIcon(cx,cy,fill,it.kind==="qsfp");
+      if(poe)o+=`<path d="M${it.x+w-6},${it.y+2.5} l-3,4.5 h2.6 l-1.8,4.5 l4.6,-5.6 h-2.6 l1.8,-3.4 z" fill="#f59e0b"/>`;
+      if(errs)o+=`<circle cx="${it.x+5}" cy="${it.y+5}" r="2.6" fill="${v("--p-err")}"/>`;
+      /* port-channel member: small "PoN" tag in the lower right corner */
+      {const lg=!split&&it.ports[0].lag;if(lg){const tw=lg.length*4.3+3;
+        o+=`<rect x="${it.x+w-tw-1.5}" y="${it.y+T-9.5}" width="${tw}" height="8" rx="2" fill="${v("--accent")}"/><text x="${it.x+w-1.5-tw/2}" y="${it.y+T-3.4}" font-size="6.6" font-weight="700" fill="#fff" text-anchor="middle" font-family="system-ui" pointer-events="none">${esc(lg)}</text>`}}
+      o+=label(it,w,v("--fp-label"))+`</g>`;
+      /* breakout cable (e.g. 4x25G on a 100G cage): one small icon per lane, each with its
+         own status color, hover and click; lanes 1-2 on top, 3-4 below (up to 8 lanes) */
+      if(split){const L=[...it.ports].sort((a,b)=>a.lane-b.lane),cols=Math.ceil(L.length/2),gx=3,gy=3,
+          mw=(w-2*gx-(cols-1)*2)/cols,mh=(T-2*gy-2)/2;
+        L.forEach((p,i)=>{const c=i%cols,r=Math.floor(i/cols),x=it.x+gx+c*(mw+2),y=it.y+gy+r*(mh+2),s=S.sel.has(p.name);
+          o+=`<g class="port lane" data-p="${esc(p.name)}"><rect x="${x}" y="${y}" width="${mw}" height="${mh}" rx="1.6" fill="${v(COLORS[p.status]||"--fp-down")}" stroke="${s?v("--accent"):"rgba(0,0,0,.28)"}" stroke-width="${s?1.6:.7}"/>`+
+             `<text x="${x+mw/2}" y="${y+mh/2+2.6}" font-size="7" font-weight="700" fill="#fff" text-anchor="middle" font-family="system-ui" pointer-events="none">${p.lane}</text></g>`})}
+    }
+    for(const e of L.extras){
+      const cx=e.x+15,cy=e.y+T/2;
+      o+=`<g ${e.kind==="mgmt"?'class="mgmtport"':""}>${e.kind==="mgmt"?"":`<title>${e.kind==="usb"?"USB":"Console"}</title>`}
+        <rect x="${e.x}" y="${e.y}" width="30" height="${T}" rx="5" fill="${v("--fp-tile")}" stroke="${v("--fp-tile-line")}"/>`;
+      if(e.kind==="usb")o+=`<rect x="${cx-7}" y="${cy-3}" width="14" height="6" rx="1" fill="${v("--fp-down")}"/><rect x="${cx-4}" y="${cy-1}" width="8" height="2" fill="#fff"/>`;
+      else o+=rj45Icon(cx,cy,e.kind==="mgmt"?(S.data.mgmt==="connected"?v("--fp-up"):v("--fp-down")):"#7aa7e0",false);
+      o+=`<text x="${cx}" y="${e.y-4}" fill="${v("--fp-label")}" font-size="9" text-anchor="middle" font-family="system-ui">${e.kind==="mgmt"?"MGMT":e.kind==="usb"?"USB":"CON"}</text></g>`;
+    }
+      o+=`</g>`;
+  });yo+=rh+GAP}
+  o+=swagLinksSvg(POS,T,W);
+  if(CH){const ear=(x)=>`<rect x="${x}" y="${CH.top-6}" width="12" height="${H+12}" rx="3" fill="${v("--fp-bg2")}" stroke="${v("--fp-muted")}"/>`+
+      [CH.top+8,CH.top+H-8].map(y=>`<circle cx="${x+6}" cy="${y}" r="2.6" fill="none" stroke="${v("--fp-muted")}" stroke-width="1.2"/>`).join("");
+    const nm=(sys.model||"Chassis").replace(/^(DCS|CCS)-/,"").replace(/-CH$/i,"");
+    o=`<rect x="1.5" y="1.5" width="${VW-3}" height="${VH-3}" rx="9" fill="${v("--fp-bg2")}" fill-opacity=".55" stroke="${v("--fp-model")}" stroke-width="2.4"/>`+
+      ear(4)+ear(VW-16)+
+      `<text x="${CH.side+4}" y="18" font-family="system-ui"><tspan font-size="12" font-weight="800" fill="${v("--fp-model")}">${esc(sys.hostname||"")}</tspan><tspan dx="8" font-size="11" font-weight="600" fill="${v("--fp-label")}">${esc(nm)} chassis</tspan><tspan dx="8" font-size="10" fill="${v("--fp-muted")}">${(n=>n+(n===1?" supervisor":" supervisors"))(panels.filter(q=>q.sup&&!q.empty).length)} · ${panels.filter(q=>q.kind==="lc"&&!q.empty).length} of ${panels.filter(q=>q.kind==="lc").length} linecard slots in use</tspan></text>`+
+      `<g transform="translate(${CH.side},${CH.top})">${o}</g>`}
+  svg.innerHTML=o;
+  const tn=$("#tplName");if(tn){const g=panels.some(q=>q.tpl.name==="generic");
+    const lcs=panels.filter(q=>q.kind==="lc"),used=lcs.filter(q=>!q.empty).length;
+    const chName=((/(?:^|-)(75\d)-CH/i.exec(sys.model||"")||[])[1]);
+    tn.textContent=(S.data.modular?(g?"Template: generic":"Template: "+(chName?"CH-"+chName:(sys.model||"chassis").replace(/^(DCS|CCS)-/,""))):
+      (g?"Template: generic":"Template: "+tpl.name)+(panels.length>1?" · SWAG, "+panels.length+" members":""));
+    tn.title=g?"No front-panel template for this model: click for details":S.data.modular?"Chassis "+(sys.model||"")+": "+used+" of "+lcs.length+" linecard slots in use\n"+panels.filter(q=>!q.empty).map(q=>(q.kind==="sup"?"Supervisor ":"Linecard ")+q.member+": "+(q.model||"").replace(/^(DCS|CCS)-/,"")).join("\n"):"Matched from show version";tn.style.borderColor=g?"var(--warn)":"";
+    tn.style.cursor=g?"pointer":"";tn.onclick=g?()=>noTemplateNotice(panels,true):null;
+    if(g)noTemplateNotice(panels,false);}
+  svg.querySelectorAll(".mgmtport").forEach(g=>{
+    g.addEventListener("click",openMgmt);
+    g.addEventListener("mousemove",e=>mgmtTip(e));
+    g.addEventListener("mouseleave",()=>$("#tip").classList.add("hidden"));
+  });
+  svg.querySelectorAll(".port").forEach(g=>{
+    g.addEventListener("click",e=>select(g.dataset.p,e));
+    g.addEventListener("mousemove",e=>tip(g.dataset.p,e));
+    g.addEventListener("mouseleave",()=>$("#tip").classList.add("hidden"));
+  });
+}
+
+function tip(name,e){
+  const p=byName()[name];if(!p)return;const t=$("#tip"),o=p.optics||{},pc=S.cfg[name]&&S.cfg[name].parsed;
+  const pv=p.phoneVlan||(pc&&pc.phoneVlan);
+  const vl=p.mode==="phone"?`phone · data VLAN ${p.nativeVlan||"?"} · voice VLAN ${pv||"?"}`:p.mode==="trunk"?`trunk · native ${p.nativeVlan||1} · allowed ${esc(p.trunkVlans)}`:p.mode==="access"?`access · VLAN ${p.accessVlan}`:p.mode==="routed"?`routed (L3)${pc&&pc.ip?" · "+esc(pc.ip):""}`:esc(p.mode);
+  const er=p.errors||{};
+  const rows=[
+    ["Status",`<span class="dot" style="background:var(${COLORS[p.status]||"--fp-down"})"></span>${LABEL[p.status]||esc(p.status)}`],
+    ["Description",p.description?esc(p.description):"<i>none</i>"],
+    ["Speed",p.status==="connected"?speed(p.bandwidth)+" "+(p.duplex||"").replace("duplex","").toLowerCase():"—"],
+    ["Type",esc(p.type||"—")],
+    ["Mode",vl],
+    p.media?["Transceiver",esc(p.media)]:null,
+    o.rxPower!=null?["Optics",`Rx ${o.rxPower.toFixed(2)} / Tx ${(o.txPower||0).toFixed(2)} dBm`]:null,
+    p.poe?["PoE",esc(p.poe.state)+(p.poe.watts?" · "+Number(p.poe.watts).toFixed(1)+" W":"")]:null,
+    p.rate&&p.status==="connected"?["Traffic",`Rx ${uc(bps(p.rate.in),p.rate.in,p.bandwidth)} · Tx ${uc(bps(p.rate.out),p.rate.out,p.bandwidth)} <span style="color:#9ca3af">(${Math.round(p.rate.interval/60)||5} min avg${p.bandwidth?", "+Math.round(Math.max(p.rate.in,p.rate.out)/p.bandwidth*100)+"% utilization":""})</span>`]:null,
+    p.dot1x?["802.1X",d1xCell(p.dot1x)]:null,
+    p.lag?["Port-channel",`<b>${esc(p.lag)}</b> member`]:null,
+    ["LLDP",p.lldp.length?p.lldp.map(n=>esc(n.device)+" "+esc(n.port)).join("<br>"):"—"],
+    ["Errors",`in ${er.inErrors||0} · out ${er.outErrors||0} · fcs ${er.fcsErrors||0}`+(p.errRecent?` <span style="color:${p.errRecent.total?"var(--danger)":"var(--muted)"}">(last ${Math.max(1,Math.round(p.errRecent.seconds/60))} min: ${p.errRecent.total})</span>`:"")],
+  ].filter(Boolean);
+  t.className="tip";t.dataset.src="port";
+  t.innerHTML=`<div class="tiph">${esc(p.name)}</div><div class="tipkv">${rows.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("")}</div>`;
+  t.classList.remove("hidden");
+  const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8);
+  const y=e.clientY+16+t.offsetHeight>innerHeight-8?e.clientY-t.offsetHeight-12:e.clientY+16;
+  t.style.left=x+"px";t.style.top=y+"px";
+}
+
+function placeTip(t,e){
+  const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8);
+  const y=e.clientY+16+t.offsetHeight>innerHeight-8?e.clientY-t.offsetHeight-12:e.clientY+16;
+  t.style.left=x+"px";t.style.top=y+"px";
+}
+function mgmtRows(){
+  const m=S.data.mgmtInfo||{name:"Management1",status:S.data.mgmt,lldp:[]};
+  return [
+    ["Status",`<span class="dot" style="background:var(${m.status==="connected"?"--fp-up":"--fp-down"})"></span>${m.status==="connected"?"Up":esc(m.status||"unknown")}`],
+    ["IP address",m.ip?esc(m.ip):"<i>none</i>"],
+    ["VRF",esc(m.vrf||"—")],
+    ["Speed",m.status==="connected"&&m.bandwidth?speed(m.bandwidth)+" "+(m.duplex||"").replace("duplex","").toLowerCase():"—"],
+    m.description?["Description",esc(m.description)]:null,
+    ["LLDP",m.lldp&&m.lldp.length?m.lldp.map(n=>esc(n.device)+" "+esc(n.port)).join("<br>"):"—"],
+  ].filter(Boolean);
+}
+function mgmtTip(e){
+  const t=$("#tip");t.className="tip";t.dataset.src="port";
+  t.innerHTML=`<div class="tiph">${esc((S.data.mgmtInfo||{}).name||"Management1")}</div><div class="tipkv">${mgmtRows().map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("")}</div><div style="color:#9ca3af;margin-top:5px">Click for details${S.priv>=15?" / change address":""}</div>`;
+  t.classList.remove("hidden");placeTip(t,e);
+}
+function openMgmt(){
+  $("#tip").classList.add("hidden");
+  $("#mgInfo").innerHTML=mgmtRows().map(([k,v])=>`<span style="color:var(--muted)">${k}</span><span>${v}</span>`).join("");
+  $("#mgForm").classList.toggle("hidden",!(S.priv>=15));
+  $("#mgMsg").textContent="";$("#mgMsg").className="swmsg";
+  $("#mgModal").classList.remove("hidden");$("#mgIp").focus();
+}
+$("#mgClose").onclick=()=>$("#mgModal").classList.add("hidden");
+$("#mgApply").onclick=async()=>{
+  const ip=$("#mgIp").value.trim(),min=+$("#mgMin").value,m=$("#mgMsg");
+  if(!/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(ip)){m.textContent="Enter address/prefix, e.g. 10.1.1.10/24";m.className="swmsg err";return}
+  const url=location.protocol+"//"+ip.split("/")[0]+(location.port?":"+location.port:"")+"/";
+  if(!confirm(`Change Management1 to ${ip}?\n\nThis page will stop responding on the current address. Open ${url}, sign in and press Confirm within ${min} minutes, or the switch restores the current address.`))return;
+  try{
+    await api("/api/mgmt/ip",{method:"POST",body:JSON.stringify({ip,minutes:min})});
+    m.innerHTML=`Applied. Now open <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>, sign in and press <b>Confirm</b> within ${min} minutes.`;m.className="swmsg ok";
+    refresh(true);
+  }catch(err){m.textContent=err.message;m.className="swmsg err"}
+};
+function renderPending(){
+  const p=S.data.mgmtPending,b=$("#pendBanner");
+  if(!p){b.classList.add("hidden");return}
+  const mm=Math.floor(p.left/60),ss=String(p.left%60).padStart(2,"0");
+  b.innerHTML=`<span>Management address changed to <b class="mono">${esc(p.ip)}</b> by ${esc(p.user)} — not confirmed. The switch restores <b class="mono">${esc(p.old||"the previous address")}</b> in about <b>${mm}:${ss}</b>.</span>`+
+    (S.priv>=15?`<button class="btn small" id="pendConfirm" type="button">Confirm</button>`:"");
+  b.classList.remove("hidden");
+  const c=$("#pendConfirm");if(c)c.onclick=async()=>{
+    try{await api("/api/mgmt/confirm",{method:"POST",body:"{}"});toast("Management address confirmed. Save the configuration to keep it after a reload.");refresh(true)}
+    catch(err){toast(err.message,true)}};
+}
+
+/* ---------------- tools: generic modal, find, VLANs, logs, changes, cable test ---------------- */
+function gOpen(title,html){$("#gBody").onclick=null;$("#gTitle").textContent=title;$("#gBody").innerHTML=html;$("#gModal").classList.remove("hidden")}
+$("#gClose").onclick=()=>$("#gModal").classList.add("hidden");
+function portLink(n){return n&&/^Ethernet/.test(n)?`<a data-port="${esc(n)}">${esc(short(n))}</a>`:esc(n||"")}
+$("#gBody").addEventListener("click",e=>{const a=e.target.closest("a[data-port]");if(!a)return;
+  $("#gModal").classList.add("hidden");S.sel.clear();S.sel.add(a.dataset.port);S.anchor=a.dataset.port;S.editing=false;render(true)});
+/* Find MAC / IP: matches show under the box while typing. The server answers from its
+   MAC/ARP cache (one eAPI read per 5 s at most), the browser waits for a pause in typing
+   and keeps only the newest answer. Enter (or "Show all") opens the full table. */
+const FS={t:0,seq:0,items:[],on:-1};
+function fsClose(){const b=$("#fsug");if(b)b.remove();FS.items=[];FS.on=-1}
+function fsMark(txt,q,mac){txt=String(txt||"");if(!q)return esc(txt);
+  if(mac){const h=q.toLowerCase().replace(/[^0-9a-f]/g,"");if(!h)return esc(txt);
+    /* highlight the digits of the MAC that match, whatever separators the user typed */
+    const hx=[];for(let i=0;i<txt.length;i++)if(/[0-9a-f]/i.test(txt[i]))hx.push(i);
+    const flat=hx.map(i=>txt[i].toLowerCase()).join(""),k=flat.indexOf(h);if(k<0)return esc(txt);
+    const a=hx[k],z=hx[k+h.length-1]+1;return esc(txt.slice(0,a))+"<b>"+esc(txt.slice(a,z))+"</b>"+esc(txt.slice(z))}
+  const k=txt.indexOf(q);return k<0?esc(txt):esc(txt.slice(0,k))+"<b>"+esc(q)+"</b>"+esc(txt.slice(k+q.length))}
+function fsDraw(r,q){fsClose();const box=document.createElement("div");box.id="fsug";box.className="fsug";
+  const L=r.results.slice(0,8),mac=r.kind==="mac";FS.items=L;
+  box.innerHTML=L.length?L.map((x,i)=>`<div class="r" data-i="${i}"><span class="mono">${fsMark(x.mac,q,mac)}</span><span class="mono">${mac?esc(x.ip):fsMark(x.ip,q,false)}</span><span>${x.vlan!=null?"VLAN "+x.vlan:""}</span><span>${x.port?esc(short(x.port)):esc(x.via||"")}</span></div>`).join("")
+    +`<div class="f">${r.total>L.length?`${L.length} of ${r.total} · `:""}Click a row to select its port · Enter shows all</div>`
+    :`<div class="m">No match in the MAC or ARP table of this switch.</div>`;
+  $("#findForm").appendChild(box);
+  box.onmousedown=e=>{e.preventDefault();const row=e.target.closest(".r");if(row)fsPick(+row.dataset.i)}}
+function fsPick(i){const x=FS.items[i];if(!x)return;fsClose();
+  if(x.port&&/^Ethernet/.test(x.port)&&S.data&&S.data.ports&&S.data.ports.some(p=>p.name===x.port)){S.sel.clear();S.sel.add(x.port);S.anchor=x.port;S.editing=false;render(true)}
+  else $("#findForm").requestSubmit()}
+$("#findQ").addEventListener("input",()=>{clearTimeout(FS.t);const q=$("#findQ").value.trim();
+  if(q.length<3){fsClose();return}
+  FS.t=setTimeout(async()=>{const n=++FS.seq;
+    try{const r=await api("/api/search?q="+encodeURIComponent(q));if(n===FS.seq&&$("#findQ").value.trim()===q)fsDraw(r,q)}
+    catch(e){if(n===FS.seq)fsClose()}},300)});
+$("#findQ").addEventListener("keydown",e=>{const rows=[...document.querySelectorAll("#fsug .r")];
+  if(e.key==="Escape"){fsClose();return}
+  if((e.key==="ArrowDown"||e.key==="ArrowUp")&&rows.length){e.preventDefault();FS.on=(FS.on+(e.key==="ArrowDown"?1:-1)+rows.length)%rows.length;
+    rows.forEach((r,i)=>r.classList.toggle("on",i===FS.on));return}
+  if(e.key==="Enter"&&FS.on>=0&&rows.length){e.preventDefault();fsPick(FS.on)}});
+$("#findQ").addEventListener("blur",()=>setTimeout(fsClose,150));
+$("#findForm").onsubmit=async e=>{
+  e.preventDefault();clearTimeout(FS.t);FS.seq++;fsClose();const q=$("#findQ").value.trim();if(!q)return;
+  try{const r=await api("/api/search?q="+encodeURIComponent(q));
+    gOpen("Find "+q,r.results.length?`<table class="gtable"><thead><tr><th>MAC</th><th>IP</th><th>VLAN</th><th>Port</th><th>Type</th></tr></thead><tbody>${
+      r.results.map(x=>`<tr><td class="mono">${esc(x.mac)}</td><td class="mono">${esc(x.ip)}</td><td>${x.vlan??""}</td><td>${portLink(x.port)}${x.port?"":esc(x.via)}</td><td>${esc(x.type)}</td></tr>`).join("")}</tbody></table>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">From the MAC address table and ARP table of this switch. Click a port to select it.</div>`
+      :`<div style="color:var(--muted)">Not found in the MAC or ARP table of this switch.</div>`)}
+  catch(err){toast(err.message,true)}
+};
+function vlanPage(){
+  const vs=S.data.vlans;
+  gOpen("VLANs",`<table class="gtable"><thead><tr><th>ID</th><th>Name</th><th>Ports</th><th></th></tr></thead><tbody>${
+    vs.map(v=>`<tr><td class="mono">${v.id}</td><td><input class="vname" data-id="${v.id}" value="${esc(v.name)}" style="width:100%;padding:4px 7px;border:1px solid var(--line);border-radius:5px;background:var(--panel2)"></td>
+      <td title="${esc((v.ports||[]).map(short).join(", "))}">${(v.ports||[]).length}</td>
+      <td style="white-space:nowrap"><button class="btn small" data-act="rename" data-id="${v.id}">Rename</button> ${v.id===1?"":`<button class="btn small" data-act="delete" data-id="${v.id}" style="color:var(--danger)">Delete</button>`}</td></tr>`).join("")}</tbody></table>
+    <h4 style="margin-top:14px">Create VLAN</h4>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="vNewId" placeholder="ID" inputmode="numeric" style="width:80px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)">
+      <input id="vNewName" placeholder="Name (optional)" style="width:200px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)">
+      <button class="btn primary small" data-act="create">Create</button></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:8px">Ports column: ports in the VLAN (access, native or voice). Changes are applied with your user and need Save config to survive a reload.</div>`);
+  $("#gBody").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const act=b.dataset.act;
+    let body;
+    if(act==="create")body={action:"create",id:$("#vNewId").value,name:$("#vNewName").value};
+    else{const id=+b.dataset.id;body={action:act,id,name:$(`.vname[data-id="${id}"]`).value};
+      if(act==="delete"){const v=vs.find(x=>x.id===id);if(!confirm(`Delete VLAN ${id}${v&&v.ports.length?` - it is used by ${v.ports.length} port(s), which will stop forwarding it`:""}?`))return}}
+    try{const r=await api("/api/vlans",{method:"POST",body:JSON.stringify(body)});toast(r.commands.join(" · "));await refresh(true);vlanPage()}
+    catch(err){toast(err.message,true)}};
+}
+
+/* the views are on their own page: /view#<view>, the log filtered on a port as /view#logs=EthernetN */
+function openView(k,arg){location.href="/view#"+k+(arg?"="+encodeURIComponent(arg):"")}
+$("#logBtn").onclick=()=>openView("logs",S.sel.size===1?[...S.sel][0]:"");
+async function cableTest(name){
+  if(!confirm(`Run a cable test on ${name}?\n\nThe link goes down for a few seconds during the test and PoE devices on it may reboot.`))return;
+  gOpen("Cable test "+short(name),"<div style='color:var(--muted)'>Testing…</div>");
+  try{const r=await api("/api/cable-test",{method:"POST",body:JSON.stringify({name})});
+    $("#gBody").innerHTML=`<div class="mono" style="font-size:12px;color:var(--muted);margin-bottom:6px">${esc(r.command)}</div><pre class="logbox mono">${esc(r.output||"(no output)")}</pre>`}
+  catch(err){$("#gBody").innerHTML=`<div class="swmsg err">${esc(err.message)}</div>`}
+}
+
+function macRows(items,withPort){
+  return `<table class="gtable"><thead><tr>${withPort?"<th>Port</th>":""}<th>VLAN</th><th>MAC</th><th>IP</th><th>Type</th></tr></thead><tbody>${
+    items.map(m=>`<tr>${withPort?`<td>${portLink(m.port)}</td>`:""}<td>${m.vlan??""}</td><td class="mono">${esc(m.mac)}</td><td class="mono">${esc(m.ip)}</td><td>${esc(m.type)}</td></tr>`).join("")}</tbody></table>`;
+}
+async function loadMacs(name){
+  const el=$("#macList");if(!el)return;
+  try{const r=await api("/api/macs?port="+encodeURIComponent(name));
+    if($("#macList"))$("#macList").innerHTML=(r.items.length?macRows(r.items,false):"<span style='color:var(--muted)'>No MAC addresses learned on this port.</span>")+
+      (r.locked!=null?`<div style="margin-top:8px;font-weight:600">Address locking</div>`+(r.locked?`<pre class="mono" style="font-size:11.5px;margin:4px 0 0;white-space:pre;overflow:auto">${esc(r.locked)}</pre>`:"<span style='color:var(--muted)'>No locked addresses on this port.</span>"):"")}
+  catch(err){if($("#macList"))$("#macList").textContent=err.message}
+}
+$("#macBtn").onclick=()=>openView("mac");
+$("#gauges").addEventListener("click",e=>{const g=e.target.closest("[data-pv]");if(g)openView("procs",g.dataset.pv==="mem"?"mem":"")});
+$("#gauges").addEventListener("keydown",e=>{const g=e.target.closest("[data-pv]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openView("procs",g.dataset.pv==="mem"?"mem":"")}});
+
+/* ---------------- help ---------------- */
+const HELP={
+  "#swBtn":"Upload a new EOS image, check its checksum, set it as the boot image and reload. Privilege 15 only.",
+  "#rlBtn":"Restart the switch (normal reload). Saves the configuration first if you choose; type the hostname to confirm. Privilege 15 only.",
+  "#saveBtn":"Shows the differences between running-config and startup-config, then copies running-config to startup-config so changes survive a reload. Orange = there are unsaved changes; grey = nothing to save.",
+  "#themeBtn":"Switches between light and dark colors (only in this browser).",
+  "#logoutBtn":"Ends your session on this switch.",
+  "#pollSel":"How often the page reads port status from the switch. Shared by all users; 'manual' reads only when you press Refresh.",
+  "#refreshBtn":"Reads everything from the switch now (model, VLANs, LLDP, PoE, optics). Disabled for 5 seconds after use.",
+  "#cliMode":"Exec runs show / clear commands. Configure runs configuration commands (configure mode is entered for you). Commands run with your own user and privileges.",
+  "#cliInsert":"Adds an 'interface ...' line for the ports selected on the panel.",
+  "#cliRun":"Runs the commands in the box (Ctrl/Cmd + Enter).",
+  "#aRecover":"Shuts the port down, waits 2 seconds and brings it back up. Recovers an err-disabled port or restarts the link (PoE devices reboot).",
+  "#aClear":"Resets the counters of the selected ports (clear counters).",
+  "#fAdmin":"Enabled = no shutdown, Shutdown = administratively down.",
+  "#fDesc":"Free-text label of the port (description).",
+  "#fSpeed":"auto negotiates; a fixed speed forces it (both ends should match).",
+  "#fMode":"Access = one untagged VLAN (PCs, phones, printers). Trunk = several tagged VLANs (switches, APs). Phone = IP phone with a PC behind it: a data VLAN plus a voice VLAN (switchport mode trunk phone). Routed = L3 port with its own IP address (no switchport).",
+  "#fAvl":"The VLAN the port belongs to. A VLAN that does not exist is offered for creation.",
+  "#fNvl":"Untagged VLAN on the trunk.",
+  "#fDvl":"VLAN of the PC connected behind the phone (untagged traffic).",
+  "#fPvl":"VLAN of the IP phone (switchport phone vlan). Phones are detected with LLDP. Leave empty if a global 'switchport default phone vlan' is used.",
+  "#fPtag":"VLAN-aware phones tag their voice traffic with the voice VLAN (default). VLAN-unaware phones send untagged traffic; the switch puts it in the voice VLAN by MAC address (switchport phone trunk untagged).",
+  "#fTvl":"VLANs carried on the trunk: list and ranges, e.g. 10,20,30-40, or all.",
+  "#fIp":"IPv4 address and prefix of the routed port, e.g. 10.1.1.1/24.",
+  "#fVrf":"VRF (routing table) of the routed port: vrf NAME under the interface. The VRFs themselves are created in Global Config > IP routing.",
+  "#fMtu":"L3 MTU: largest IP packet the routed port sends (l3: mtu); empty = default (Global Config > MTU).",
+  "#fL2mtu":"L2 MTU: largest Ethernet frame the port accepts (l2 mtu), where the switch supports it; empty = platform default.",
+  "#fPortfast":"Port starts forwarding immediately. Use on ports to end devices only.",
+  "#fBpdu":"Err-disables the port if a switch is connected to it (a BPDU is received).",
+  "#fRoot":"Blocks the port if the device behind it tries to become the spanning-tree root.",
+  "#fStorm-broadcast":"Drops broadcast traffic above this % of the port bandwidth. Empty = no limit.",
+  "#fStorm-multicast":"Drops multicast traffic above this % of the port bandwidth. Empty = no limit.",
+  "#fStorm-unknown-unicast":"Drops unknown-unicast (flooded) traffic above this % of the port bandwidth. Empty = no limit.",
+  "#fStorm-all":"Drops all traffic above this % of the port bandwidth. Empty = no limit.",
+  "#fPoe":"Power over Ethernet on this port. Off = poe disabled.",
+  "#fPoeShut":"What happens to PoE power when the port is shut down: Maintain power keeps the device powered, Power off cuts it. Default = platform default.",
+  "#fPsec":"Port security: limits how many MAC addresses can be learned on the port (switchport port-security).",
+  "#fPsecMax":"Maximum number of MAC addresses on the port (1-1000). Empty = switch default (1).",
+  "#fPsecViol":"Shutdown: the port goes err-disabled when an extra MAC appears. Protect: traffic from extra MACs is dropped and the port stays up.",
+  "#fDxCtl":"Auto = the device must authenticate with 802.1X (or MAB) before traffic is allowed. Force authorized / unauthorized = always open / always closed. Off = no 802.1X.",
+  "#fDxHost":"Single host: one device. Multi host: the first authenticated device opens the port for all. Multi host, each authenticated: every device must authenticate.",
+  "#fDxMab":"MAC Authentication Bypass: devices without 802.1X (printers, cameras) are authenticated by their MAC address on the RADIUS server.",
+  "#fDxReauth":"Periodically re-authenticates the connected devices.",
+  "#findQ":"Type a MAC address (any format, or its last digits) or an IP address: matches show while you type. Click one to select its port, or press Enter to see them all.",
+  "#macBtn":"Opens the View page: the MAC addresses the switch learned (with port, VLAN and IP), the ARP table, and the address locking table when address locking is configured.",
+  "#vlanBtn":"List VLANs with their ports; create, rename and delete VLANs.",
+  "#logBtn":"Opens the View page: the switch log (show logging, newest first, with a filter; filtered on the selected port) and the changes made through EOSView (who changed what, and when).",
+  "#umBtn":"Help on / off, EOS upgrade and reload (privilege 15), About, Feedback, Update EOSView and sign out.",
+  "#aCable":"Tests the copper cable (pairs, open / short, length to the fault). The link drops for a few seconds.",
+  "#aEvents":"Shows the log lines of this port (link up/down, err-disabled, PoE...).",
+  "#fReset":"Discards your edits and shows the current settings again.",
+  "#fApply":"Sends the commands shown above to the switch with your user. They are not saved until you press Save config.",
+};
+/* Help is attached to the field title (or the button itself) and shown on hover
+   while help is switched on with the Help button in the header. */
+function applyHelp(root){
+  for(const [sel,text] of Object.entries(HELP)){
+    const el=root.querySelector(sel);if(!el||el.dataset.hasHelp)continue;el.dataset.hasHelp="1";
+    const lab=el.closest("label"),prev=el.previousElementSibling;
+    let target=el;
+    if(lab&&lab!==el){const first=[...lab.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+      if(first){target=document.createElement("span");target.className="lt";first.replaceWith(target);target.append(first)}}
+    else if(prev&&prev.classList.contains("sect"))target=prev;
+    target.dataset.help=text;target.classList.add("hashelp");
+  }
+}
+function helpOn(){return document.body.classList.contains("helpon")}
+function setHelp(on){document.body.classList.toggle("helpon",on);$("#helpBtn").classList.toggle("on",on);
+  $("#helpBtn").textContent=on?"Help: on":"Help: off";try{localStorage.setItem("eosview-help",on?"1":"0")}catch(e){}
+  if(!on){const t=$("#tip");if(t.dataset.src==="help")t.classList.add("hidden")}}
+$("#helpBtn").onclick=()=>setHelp(!helpOn());
+document.addEventListener("mouseover",e=>{
+  if(!helpOn())return;const q=e.target.closest&&e.target.closest("[data-help]");if(!q)return;
+  const t=$("#tip");t.className="tip text";t.dataset.src="help";t.textContent=q.dataset.help;t.classList.remove("hidden");
+  const r=q.getBoundingClientRect();placeTip(t,{clientX:r.left,clientY:r.bottom});
+});
+document.addEventListener("mouseout",e=>{if(e.target.closest&&e.target.closest("[data-help]")){const t=$("#tip");if(t.dataset.src==="help")t.classList.add("hidden")}});
+applyHelp(document);
+{let on=true;try{on=localStorage.getItem("eosview-help")!=="0"}catch(e){}setHelp(on)}
+
+/* ---------------- selection ---------------- */
+function select(name,e){
+  const names=S.data.ports.map(p=>p.name);
+  if(e&&e.shiftKey&&S.anchor){
+    const a=names.indexOf(S.anchor),b=names.indexOf(name);
+    const [lo,hi]=a<b?[a,b]:[b,a];
+    if(!(e.ctrlKey||e.metaKey))S.sel.clear();
+    for(let i=lo;i<=hi;i++)S.sel.add(names[i]);
+  }else if(e&&(e.ctrlKey||e.metaKey)){
+    S.sel.has(name)?S.sel.delete(name):S.sel.add(name);S.anchor=name;
+  }else{
+    if(S.sel.size===1&&S.sel.has(name))S.sel.clear();else{S.sel.clear();S.sel.add(name)}
+    S.anchor=name;
+  }
+  S.editing=false;render(true);
+}
+
+/* ---------------- table ---------------- */
+function setFilter(f){
+  if(S.filter===f&&f!=="all")f="all";   /* clicking the active filter again clears it */
+  S.filter=f;document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x.dataset.f===f));
+  document.querySelectorAll("#legend [data-lf]").forEach(x=>x.classList.toggle("on",x.dataset.lf===f));renderTable()}
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>setFilter(c.dataset.f));
+$("#legend").addEventListener("click",e=>{const t=e.target.closest("[data-lf]");if(t)setFilter(t.dataset.lf)});
+function portHasErr(p){const r=p.errRecent,e=p.errors||{};return r?r.total+r.fcs>0:(e.inErrors||0)+(e.fcsErrors||0)>0}
+function portMatch(p,f){return f==="all"||(f==="poe"?!!(p.poe&&p.poe.on):f==="errors"?portHasErr(p):p.status===f)}
+$("#q").addEventListener("input",renderTable);
+/* Full text of truncated table cells (description, neighbor) in a hover popup */
+$("#tbody").addEventListener("mousemove",e=>{
+  const td=e.target.closest("td.trunc"),t=$("#tip");
+  if(!td||!td.dataset.full||td.scrollWidth<=td.clientWidth){if(t.dataset.src==="cell")t.classList.add("hidden");return}
+  t.className="tip text";t.dataset.src="cell";t.textContent=td.dataset.full;
+  const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8);
+  const y=e.clientY+16+t.offsetHeight>innerHeight-8?e.clientY-t.offsetHeight-12:e.clientY+16;
+  t.style.left=x+"px";t.style.top=y+"px";
+});
+/* Error breakdown on hover over the Errors cell */
+function errTip(p){
+  const e=p.errors||{},r=p.errRecent,mins=r?Math.max(1,Math.round(r.seconds/60)):0;
+  const row=(k,a,b)=>`<tr><td>${k}</td><td class=r>${a}</td><td class=r>${b}</td></tr>`;
+  return `<b>${esc(short(p.name))} errors</b><table style="margin-top:4px;border-collapse:collapse;font-size:12px"><tr style="color:var(--muted)"><td></td><td class=r style="padding-left:12px">last ${r?mins+" min":"-"}</td><td class=r style="padding-left:12px">total</td></tr>`+
+    row("Input",r?r.in:"-",e.inErrors||0)+row("Output",r?r.out:"-",e.outErrors||0)+row("FCS (CRC)",r?r.fcs:"-",e.fcsErrors||0)+
+    row("Alignment",r?r.align:"-",e.alignmentErrors||0)+row("Symbol",r?r.symbol:"-",e.symbolErrors||0)+
+    `</table><div style="color:#9ca3af;font-size:11.5px;margin-top:4px;white-space:normal;max-width:300px">Total = since boot or the last Clear counters.${(e.fcsErrors||e.symbolErrors)?" FCS / symbol errors usually mean a bad cable, connector or transceiver.":""}</div>`;
+}
+$("#tbody").addEventListener("mousemove",e=>{
+  const td=e.target.closest("td.errc"),t=$("#tip");
+  if(!td){if(t.dataset.src==="err")t.classList.add("hidden");return}
+  const p=S.data.ports.find(x=>x.name===td.dataset.p);if(!p)return;
+  const e1=p.errors||{};if(!(e1.inErrors||e1.outErrors||e1.fcsErrors||e1.alignmentErrors||e1.symbolErrors)){t.classList.add("hidden");return}
+  t.className="tip";t.dataset.src="err";t.innerHTML=errTip(p);
+  const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8);
+  const y=e.clientY+16+t.offsetHeight>innerHeight-8?e.clientY-t.offsetHeight-12:e.clientY+16;
+  t.style.left=x+"px";t.style.top=y+"px";
+});
+$("#tbody").addEventListener("mouseleave",()=>{const t=$("#tip");if(t.dataset.src==="cell"||t.dataset.src==="err")t.classList.add("hidden")});
+
+/* 802.1X cell: green = a host passed authentication with the RADIUS server, red = rejected / failed,
+   amber = any other result (server timeout, still authenticating...), grey = no result (no host, force-authorized). */
+function d1xText(d){return ((d.state||"").replace(/^port/i,"")||"—")+(d.hosts?" ("+d.hosts+")":"")+(d.mab?" · MAB":"")}
+function d1xDetails(d){
+  const st=Object.entries(d.states||{}).sort((x,y)=>y[1]-x[1]).map(([k,v])=>v+" × "+k);
+  return [st.length?"Hosts: "+d.hosts:"",...st.map(x=>"  "+x),d.control&&"port-control "+d.control,d.hostMode&&"host mode "+d.hostMode,d.mab&&"MAB on",
+    d.global===false&&"dot1x system-auth-control is OFF on this switch: ports are not authenticated"].filter(Boolean)}
+function d1xCell(d){
+  if(!d)return"";const c={ok:"var(--ok)",fail:"var(--p-err)",warn:"var(--warn)"}[d.cls]||"var(--muted)";
+  const full=d1xText(d),tip=[full,...d1xDetails(d),"(double-click for details)"].join("\n");
+  return `<span class="d1t" style="color:${c}" title="${esc(tip)}">${esc(full)}</span>`;
+}
+/* the 802.1X cell is cut to the column width: double-click shows the whole result */
+/* a click selects the row and redraws the table, so the browser may not see a "dblclick"
+   on the same element: two clicks on the same port's 802.1X cell within 450 ms count as one */
+let D1X_LAST={p:"",t:0};
+document.addEventListener("click",e=>{const s=e.target.closest&&e.target.closest(".d1t");if(!s)return;
+  const tr=s.closest("tr"),name=tr&&tr.dataset.p,now=Date.now();
+  if(!(name&&D1X_LAST.p===name&&now-D1X_LAST.t<450)){D1X_LAST={p:name||"",t:now};return}
+  D1X_LAST={p:"",t:0};
+  const p=S.data.ports.find(x=>x.name===name);if(!p||!p.dot1x)return;
+  const d=p.dot1x,c={ok:"var(--ok)",fail:"var(--p-err)",warn:"var(--warn)"}[d.cls]||"var(--muted)";
+  const st=Object.entries(d.states||{}).sort((x,y)=>y[1]-x[1]);
+  gOpen("802.1X on "+short(p.name),`<div style="font-size:13.5px;line-height:1.6">
+    <div style="color:${c};font-weight:600;margin-bottom:6px;overflow-wrap:anywhere">${esc(d1xText(d))}</div>
+    ${st.length?`<table style="margin:4px 0 8px"><tr><th style="text-align:left">State</th><th style="text-align:right;padding-left:16px">Hosts</th></tr>${st.map(([k,v])=>`<tr><td class="mono">${esc(k)}</td><td style="text-align:right">${v}</td></tr>`).join("")}</table>`:""}
+    <div class="muted" style="font-size:12.5px">${d1xDetails(d).filter(x=>!/^Hosts:|^  /.test(x)).map(esc).join(" · ")}</div>
+    <div class="muted" style="font-size:12.5px;margin-top:6px">Per-host details (MAC, user, VLAN): Global Config, 802.1X, Status.</div></div>`)});
+function renderTable(){
+  const q=$("#q").value.trim().toLowerCase();
+  let rows="";
+  for(const p of S.data.ports){
+    if(!portMatch(p,S.filter))continue;
+    const pv=p.phoneVlan||(S.cfg[p.name]&&S.cfg[p.name].parsed&&S.cfg[p.name].parsed.phoneVlan);
+    const vl=p.mode==="phone"?`D ${p.nativeVlan||""} · V ${pv||"?"}`:p.mode==="trunk"?`T ${p.nativeVlan||""}/${p.trunkVlans}`:p.mode==="access"?String(p.accessVlan):p.mode==="routed"?"L3":p.mode;
+    const nb=p.lldp.map(n=>n.device+" "+n.port).join(", ");
+    const er=(p.errors.inErrors||0)+(p.errors.outErrors||0),rec=p.errRecent?p.errRecent.total:er;
+    if(q&&![p.name,short(p.name),p.description,vl,nb,p.status].join(" ").toLowerCase().includes(q))continue;
+    rows+=`<tr data-p="${esc(p.name)}" class="${S.sel.has(p.name)?"sel":""}">
+      <td class="mono">${esc(short(p.name))}</td>
+      <td><span class="dot" style="background:var(${COLORS[p.status]||"--p-down"})"></span>${LABEL[p.status]||esc(p.status)}</td>
+      <td class="trunc" data-full="${esc(p.description)}">${esc(p.description)}</td>
+      <td>${esc(p.mode)}</td><td class="d1x">${d1xCell(p.dot1x)}</td><td class="mono">${esc(vl)}</td>
+      <td>${p.status==="connected"?speed(p.bandwidth):""}</td>
+      <td>${p.poe&&p.poe.on?(p.poe.watts!=null?p.poe.watts.toFixed(1)+" W":"on"):""}</td>
+      <td style="white-space:nowrap;font-size:12.5px">${p.rate&&p.status==="connected"?rxtx(p.rate,p.bandwidth):""}</td>
+      <td class="trunc" data-full="${esc(nb)}">${esc(nb)}</td>
+      <td class="errc" data-p="${esc(p.name)}" style="color:${rec?"var(--danger)":"var(--muted)"};${rec||er?"cursor:help;text-decoration:underline dotted":""}">${rec||"0"}${!rec&&er?`<span style="font-size:11px"> (${er})</span>`:""}</td></tr>`;
+  }
+  document.querySelector(".tscroll table").classList.toggle("nod1x",!S.data.ports.some(p=>p.dot1x));
+  $("#tbody").innerHTML=rows||`<tr><td colspan="11" style="color:var(--muted);text-align:center;padding:20px">No ports match</td></tr>`;
+  $("#tbody").querySelectorAll("tr[data-p]").forEach(r=>r.onclick=e=>select(r.dataset.p,e));
+}
+
+/* ---------------- side panel ---------------- */
+const SPEEDS=["auto","100full","1000full","2.5gfull","5gfull","10gfull","25gfull"];
+S.cfg={};          // name -> {parsed, config} from /api/port
+async function loadPortCfg(name){
+  try{const r=await api("/api/port?name="+encodeURIComponent(name));S.cfg[name]=r;
+    if(S.sel.size===1&&S.sel.has(name)&&!S.editing)renderSide(true)}catch(e){}
+}
+const STORM=[["broadcast","Broadcast"],["multicast","Multicast"],["unknown-unicast","Unknown unicast"],["all","All traffic"]];
+function alockOk(){const m=/(\d+)\.(\d+)/.exec($("#hEos").textContent||"");return !m||+m[1]>4||(+m[1]===4&&+m[2]>=31)}
+function triSel(id,label,orig,multi){
+  const o=(v,t)=>`<option value="${v}" ${orig===v?"selected":""}>${t}</option>`;
+  return `<label>${label}<select id="${id}">${multi?o("","— unchanged"):""}${o("on","On")}${o("off","Off")}</select></label>`;
+}
+function renderSide(force){
+  if(S.editing&&!force)return;  // don't wipe a form the user is typing in
+  const side=$("#side"),m=byName(),sel=[...S.sel].filter(n=>m[n]);
+  if(!sel.length){side.innerHTML=`<h3>Port details</h3><div class="empty">Select a port on the panel or in the table</div>`;return}
+  const ps=sel.map(n=>m[n]),one=ps.length===1?ps[0]:null,multi=!one;
+  let cfg=null;
+  if(one){cfg=S.cfg[one.name];if(!cfg||S.cfgStale){S.cfgStale=false;loadPortCfg(one.name)}}
+  const pc=cfg?cfg.parsed:null;
+  let head;
+  if(one){
+    const p=one,o=p.optics||{};
+    head=`<h3>${esc(p.name)}</h3>${p.description?`<div style="font-size:13px;color:var(--muted);margin-top:-8px">${esc(p.description)}</div>`:""}`;
+  }else{
+    head=`<h3>${ps.length} ports selected</h3><div style="font-size:13px;color:var(--muted)" class="mono">${esc(sel.map(short).join(", "))}</div>
+    <div style="font-size:12.5px;color:var(--muted)">Only fields you change are applied.</div>`;
+  }
+  const same=k=>ps.every(p=>p[k]===ps[0][k])?ps[0][k]:null;
+  const adminUp=ps.every(p=>p.status!=="disabled")?true:ps.every(p=>p.status==="disabled")?false:null;
+  const mode=same("mode");
+  const anyPoe=ps.some(p=>p.poe),anyErr=ps.some(p=>p.status==="errdisabled");
+  const vlOpts=S.data.vlans.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join("");
+  const onoff=b=>pc?(b?"on":"off"):"";
+  const orig={
+    desc:one?one.description:"", speed:pc?(SPEEDS.includes(pc.speed)?pc.speed:"auto"):"",
+    avl:mode==="access"&&same("accessVlan")!=null?String(same("accessVlan")):"",
+    nvl:mode==="trunk"&&same("nativeVlan")!=null?String(same("nativeVlan")):"",
+    dvl:mode==="phone"&&same("nativeVlan")!=null?String(same("nativeVlan")):"",
+    pvl:mode==="phone"?String((pc&&pc.phoneVlan)||same("phoneVlan")||""):"",
+    ptag:pc&&pc.phoneTagged!=null?(pc.phoneTagged?"tagged":"untagged"):"",
+    tvl:mode==="trunk"&&same("trunkVlans")!=null?same("trunkVlans"):"",
+    ip:pc?pc.ip:"", vrf:pc?(pc.vrf||"default"):"", mtu:pc&&pc.mtu?String(pc.mtu):"", l2mtu:pc&&pc.l2mtu?String(pc.l2mtu):"",
+    portfast:onoff(pc&&pc.portfast), bpduguard:onoff(pc&&pc.bpduguard), rootguard:onoff(pc&&pc.rootguard),
+    storm:Object.fromEntries(STORM.map(([t])=>[t,pc&&pc.storm&&pc.storm[t]||""])),
+    poe:pc?(pc.poeDisabled?"off":"on"):"", poeShut:pc?(pc.poeShutdown||"default"):"",
+    alock:pc?(pc.addrLock||"vlan"):"",
+    psec:onoff(pc&&pc.psec), psecMax:pc&&pc.psecMax?String(pc.psecMax):"", psecViol:pc?(pc.psecViolation||"shutdown"):"",
+    dxCtl:pc?(pc.dot1xControl||"off"):"", dxHost:pc?(pc.dot1xHostMode||"default"):"", dxMab:onoff(pc&&pc.dot1xMab), dxReauth:onoff(pc&&pc.dot1xReauth),
+  };
+  const multiish=multi||!pc;   // no parsed config yet -> treat like multi (unchanged default)
+  const sp=v=>`<option value="${v}" ${orig.speed===v?"selected":""}>${v}</option>`;
+  const lags=[...new Set(ps.map(p=>p.lag).filter(Boolean))];
+  if(lags.length)head+=`<div class="note" style="font-size:12.5px;margin:6px 0;padding:8px 10px;border:1px solid var(--accent);border-radius:8px">${ps.length===1?"This port is a member":"Selected ports are members"} of <b>${lags.map(esc).join(", ")}</b>. VLAN and mode come from the port-channel: change them in <a href="/system#portchannel">Global Config, Port-channels</a>.</div>`;
+  const RO=(S.priv||0)<15;
+  if(RO)head+=`<div class="note" style="font-size:12.5px;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px"><b>View only.</b> Changes need privilege 15 (you are signed in with privilege ${S.priv||0}).</div>`;
+  side.innerHTML=head+`
+  <div class="actions">
+    ${RO?"":anyErr?`<button class="btn" id="aRecover" type="button" title="shutdown / no shutdown">Recover err-disabled</button>`:`<button class="btn" id="aRecover" type="button" title="shutdown / no shutdown">Bounce</button>`}
+    ${RO?"":`<button class="btn" id="aClear" type="button">Clear counters</button>`}
+    ${!RO&&one&&(!one.pluggable||/BASE-T/i.test(one.type||""))?`<button class="btn" id="aCable" type="button">Cable test</button>`:""}
+    ${one?`<button class="btn" id="aEvents" type="button">Events</button>`:""}
+    ${(S.priv||0)>=15&&ps.every(p=>!p.lag)&&ps.length<=16?`<button class="btn" id="aLag" type="button" title="Bundle the selected ports into a port-channel (opens the form in Global Config)">Create port-channel…</button>`:""}
+  </div>
+  <div class="form">
+    <div class="grp">Basic config</div>
+    <label>Admin state<div class="seg" id="fAdmin">
+      <button type="button" data-v="1" class="${adminUp===true?"on":""}">Enabled</button>
+      <button type="button" data-v="0" class="${adminUp===false?"on":""}">Shutdown</button></div></label>
+    <label>Description<input id="fDesc" maxlength="240" value="${esc(orig.desc)}" placeholder="${one?"":"(unchanged)"}"></label>
+    <div class="sect">Layer 2 / Layer 3</div>
+    <div class="seg" id="fMode">
+      <button type="button" data-v="access" class="${mode==="access"?"on":""}">Access</button>
+      <button type="button" data-v="trunk" class="${mode==="trunk"?"on":""}">Trunk</button>
+      <button type="button" data-v="phone" class="${mode==="phone"?"on":""}">Phone</button>
+      <button type="button" data-v="routed" class="${mode==="routed"?"on":""}">Routed</button></div>
+    <div id="fAccess" class="${mode==="access"?"":"hidden"}">
+      <label>Access VLAN<input id="fAvl" list="vlist" inputmode="numeric" value="${orig.avl}" placeholder="(unchanged)"></label>
+    </div>
+    <div id="fTrunk" class="${mode==="trunk"?"":"hidden"}">
+      <div class="row2">
+        <label>Native VLAN<input id="fNvl" list="vlist" inputmode="numeric" value="${orig.nvl}" placeholder="(unchanged)"></label>
+        <label>Allowed VLANs<input id="fTvl" value="${esc(orig.tvl)}" placeholder="e.g. 10,20,30-40"></label>
+      </div>
+    </div>
+    <div id="fPhone" class="${mode==="phone"?"":"hidden"}">
+      <div class="row2">
+        <label>Data VLAN<input id="fDvl" list="vlist" inputmode="numeric" value="${orig.dvl}" placeholder="(unchanged)"></label>
+        <label>Voice VLAN<input id="fPvl" list="vlist" inputmode="numeric" value="${orig.pvl}" placeholder="(unchanged)"></label>
+      </div>
+      <label style="margin-top:10px">Phone type<select id="fPtag"><option value="">${orig.ptag?"— unchanged":"VLAN-aware (default)"}</option>${[["tagged","VLAN-aware (tagged)"],["untagged","VLAN-unaware (untagged, MAC-based VLAN)"]].map(([v,t])=>`<option value="${v}" ${orig.ptag===v?"selected":""}>${t}</option>`).join("")}</select></label>
+    </div>
+    <div id="fRouted" class="${mode==="routed"?"":"hidden"}">
+      <div class="row2">
+        <label>IPv4 address<input id="fIp" value="${esc(orig.ip)}" placeholder="10.1.1.1/24"></label>
+        <label>MTU<input id="fMtu" inputmode="numeric" value="${orig.mtu}" placeholder="${multiish?"(unchanged)":"default"}"></label>
+      </div>
+      ${one?`<label style="margin-top:10px">VRF<select id="fVrf">${[...new Set([orig.vrf||"default",...((cfg&&cfg.vrfs)||[])])].filter(Boolean).map(v=>`<option value="${esc(v)}" ${v===(orig.vrf||"default")?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+      <div id="fVrfNote" class="hidden" style="font-size:12px;color:var(--muted);margin-top:4px">Moving to another VRF: EOS removes the port's IP addresses, EOSView sends them again in the same change. Routing in the new VRF: <a href="/system#routing" target="_blank" rel="noopener" style="color:var(--accent)">Global Config</a>.</div>`
+      :`<div style="font-size:12px;color:var(--muted);margin-top:6px">VRF: select one port to move it to another VRF.</div>`}
+    </div>
+    <div id="fVlanWarn" class="hidden"></div>
+    <datalist id="vlist">${vlOpts}</datalist>
+    ${anyPoe?triSel("fPoe","PoE",orig.poe,multiish):""}
+    <details class="adv" id="fAdv" ${S.advOpen?"open":""}><summary class="grp">Advanced config</summary><div class="advbody">
+    <div class="row2"><label>Speed<select id="fSpeed">${multiish?`<option value="">(unchanged)</option>`:""}${SPEEDS.map(sp).join("")}</select></label>
+    <label>L2 MTU<input id="fL2mtu" inputmode="numeric" value="${orig.l2mtu}" placeholder="${multiish?"(unchanged)":"default"}"></label></div>
+    <div id="fStp" class="${mode==="routed"?"hidden":""}">
+      <div class="sect">Spanning tree</div>
+      <div class="row3">
+        ${triSel("fPortfast","PortFast",orig.portfast,multiish)}
+        ${triSel("fBpdu","BPDU guard",orig.bpduguard,multiish)}
+        ${triSel("fRoot","Root guard",orig.rootguard,multiish)}
+      </div>
+    </div>
+    <div class="sect">Storm control <span style="text-transform:none;font-weight:400">(% of bandwidth, empty = off)</span></div>
+    <div class="row2">
+      ${STORM.map(([t,l])=>`<label>${l}<input id="fStorm-${t}" inputmode="decimal" value="${esc(orig.storm[t])}" placeholder="${multiish?"(unchanged)":"off"}"></label>`).join("")}
+    </div>
+    ${anyPoe?`<div class="sect">PoE</div>
+    <div class="row2">
+      <label title="What happens to PoE power when the port is shut down">PoE shutdown action<select id="fPoeShut">${multiish?`<option value="">— unchanged</option>`:""}${[["default","Default"],["maintain","Maintain power"],["power-off","Power off"]].map(([v,t])=>`<option value="${v}" ${orig.poeShut===v?"selected":""}>${t}</option>`).join("")}</select></label><span></span>
+    </div>`:""}
+    <div id="fPsecBox" class="${mode==="routed"?"hidden":""}">
+      <div class="sect">Port security</div>
+      <div class="row3">
+        ${triSel("fPsec","MAC limit",orig.psec,multiish)}
+        <label>Max MACs<input id="fPsecMax" inputmode="numeric" value="${orig.psecMax}" placeholder="${multiish?"(unchanged)":"1"}"></label>
+        <label>On violation<select id="fPsecViol">${multiish?`<option value="">— unchanged</option>`:""}${[["shutdown","Shutdown"],["protect","Protect (drop)"]].map(([v,t])=>`<option value="${v}" ${orig.psecViol===v?"selected":""}>${t}</option>`).join("")}</select></label>
+      </div>
+    </div>
+    <div id="fAlockBox" class="${mode==="routed"?"hidden":""}">
+      <div class="sect">Address locking</div>
+      ${alockOk()?`<label title="IP Locking: the port passes only IP and ARP packets whose source address the host got by DHCP, and drops DHCP server answers">Mode on this port<select id="fAlock">${multiish?`<option value="">— unchanged</option>`:""}${[["vlan","Follow the VLAN (default)"],["on","Locked: only authorized addresses"],["guard","Rogue DHCP protection only"],["off","Excluded: never locked (uplink)"]].map(([v,t])=>`<option value="${v}" ${orig.alock===v?"selected":""}>${t}</option>`).join("")}</select></label>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">Whole VLANs and learning method: <a href="/system#addrlock" target="_blank" rel="noopener" style="color:var(--accent);white-space:nowrap">Global Config</a></div>`:
+      `<div style="font-size:12px;color:var(--muted)">Needs EOS 4.31 or later; 4.36 or later is recommended. ${pgUpLink()} See <a href="/system#addrlock" target="_blank" rel="noopener" style="color:var(--accent)">Global Config › Address locking</a>.</div>`}
+    </div>
+    <details class="adv sub" id="fDot1x" ${S.dot1xOpen?"open":""}><summary>802.1X / MAB</summary><div class="advbody">
+      <div style="font-size:12px;color:var(--muted)">Needs 802.1X turned on and a RADIUS server: both are set on the Global Config page.</div>
+      <div class="row2">
+        <label>Port control<select id="fDxCtl">${multiish?`<option value="">— unchanged</option>`:""}${[["off","Off"],["auto","Auto (authenticate)"],["force-authorized","Force authorized"],["force-unauthorized","Force unauthorized"]].map(([v,t])=>`<option value="${v}" ${orig.dxCtl===v?"selected":""}>${t}</option>`).join("")}</select></label>
+        <label>Host mode<select id="fDxHost">${multiish?`<option value="">— unchanged</option>`:""}${[["default","Default"],["single-host","Single host"],["multi-host","Multi host"],["multi-host authenticated","Multi host, each authenticated"]].map(([v,t])=>`<option value="${v}" ${orig.dxHost===v?"selected":""}>${t}</option>`).join("")}</select></label>
+      </div>
+      <div class="row2">
+        ${triSel("fDxMab","MAB (MAC auth)",orig.dxMab,multiish)}
+        ${triSel("fDxReauth","Re-authentication",orig.dxReauth,multiish)}
+      </div>
+    </div></details>
+    </div></details>
+    <div><div style="font-size:12px;color:var(--muted);margin-bottom:4px">Commands to run</div><div class="preview mono" id="preview">—</div></div>
+    <div class="row2"><button class="btn" id="fReset" type="button">Reset</button><button class="btn primary" id="fApply" type="button" disabled>Apply</button></div>
+    ${one?`<details class="rc" id="macDet" ${S.macOpen?"open":""}><summary>MAC and IP addresses on this port</summary><div id="macList" style="font-size:12.5px;margin-top:6px">loading…</div></details>`:""}
+    ${one?`<details class="rc"><summary>Running config</summary><pre class="mono">${cfg?esc(cfg.config):"loading…"}</pre></details>`:""}
+  </div>`;
+  applyHelp(side);
+  $("#fAdv").addEventListener("toggle",e=>{S.advOpen=e.target.open});
+  if($("#fVrf"))$("#fVrf").onchange=()=>$("#fVrfNote").classList.toggle("hidden",$("#fVrf").value===(orig.vrf||"default"));
+  $("#fDot1x").addEventListener("toggle",e=>{S.dot1xOpen=e.target.open;e.stopPropagation()});
+  const F={};
+  const segs=(id,key,cb)=>$(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    $(id).querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));F[key]=b.dataset.v;cb&&cb(b.dataset.v);update()});
+  segs("#fAdmin","admin");
+  segs("#fMode","mode",v=>{["access","trunk","phone","routed"].forEach(k=>$("#f"+k[0].toUpperCase()+k.slice(1)).classList.toggle("hidden",v!==k));
+    $("#fStp").classList.toggle("hidden",v==="routed");$("#fPsecBox").classList.toggle("hidden",v==="routed")});
+  side.querySelectorAll(".form input,.form select").forEach(el=>el.addEventListener("input",update));
+  $("#fReset").onclick=()=>{S.editing=false;renderSide(true)};
+  $("#fApply").onclick=apply;
+  /* view only: every field shows the current value but cannot be changed (details stay openable) */
+  if(RO)side.querySelectorAll(".form input,.form select,.form textarea,.form .seg button,#fApply,#fReset").forEach(x=>{x.disabled=true;x.title="View only: changes need privilege 15"});
+  if($("#aRecover"))$("#aRecover").onclick=()=>{
+    if(!confirm(`${anyErr?"Recover":"Bounce"} ${sel.map(short).join(", ")}?\n\nRuns shutdown, waits 2 seconds, then no shutdown: the link drops for a few seconds and PoE devices on it reboot. Do not bounce the port you are connected through.`))return;
+    quick({bounce:true},anyErr?"Recovered":"Bounced")};
+  if($("#aCable"))$("#aCable").onclick=()=>cableTest(one.name);
+  if($("#aEvents"))$("#aEvents").onclick=()=>openView("logs",one.name);
+  if($("#macDet")){const load=()=>loadMacs(one.name);$("#macDet").addEventListener("toggle",e=>{S.macOpen=e.target.open;if(e.target.open)load()});if(S.macOpen)load()}
+  {const b=$("#aLag");if(b)b.onclick=()=>{location.href="/system#pc-new="+encodeURIComponent(ps.map(p=>p.name).join(","))}}
+  if($("#aClear"))$("#aClear").onclick=async()=>{try{await api("/api/clear-counters",{method:"POST",body:JSON.stringify({interfaces:sel})});toast("Counters cleared");refresh()}catch(e){toast(e.message,true)}};
+  async function quick(changes,msg){try{await api("/api/config",{method:"POST",body:JSON.stringify({interfaces:sel,changes})});toast(msg+": "+sel.map(short).join(", "));S.cfgStale=true;await refresh()}catch(e){toast(e.message,true)}}
+  let tmr=null;
+  function update(){
+    const ch={},val=id=>$(id).value.trim();
+    if(F.admin!=null&&(adminUp===null||(F.admin==="1")!==adminUp))ch.shutdown=F.admin==="0";
+    const d=$("#fDesc").value;if(one?d!==orig.desc:d!=="")ch.description=d;
+    if(val("#fSpeed")!==""&&val("#fSpeed")!==orig.speed)ch.speed=val("#fSpeed");
+    if(multiish?val("#fL2mtu")!=="":val("#fL2mtu")!==orig.l2mtu)ch.l2mtu=val("#fL2mtu");
+    const md=F.mode||mode;
+    if(F.mode&&F.mode!==mode)ch.mode=F.mode;
+    const changed=(id,o)=>val(id)!==""&&(val(id)!==o||!!ch.mode);
+    if(md==="access"&&changed("#fAvl",orig.avl))ch.accessVlan=val("#fAvl");
+    if(md==="trunk"){if(changed("#fNvl",orig.nvl))ch.nativeVlan=val("#fNvl");if(changed("#fTvl",orig.tvl))ch.trunkVlans=val("#fTvl")}
+    if(md==="phone"){if(changed("#fDvl",orig.dvl))ch.nativeVlan=val("#fDvl");if(changed("#fPvl",orig.pvl))ch.phoneVlan=val("#fPvl");
+      if(val("#fPtag")!==""&&val("#fPtag")!==orig.ptag)ch.phoneTagged=val("#fPtag")==="tagged"}
+    if(md==="routed"){
+      if(multiish?val("#fIp")!=="":val("#fIp")!==orig.ip)ch.ip=val("#fIp");
+      if(multiish?val("#fMtu")!=="":val("#fMtu")!==orig.mtu)ch.mtu=val("#fMtu");
+      if(one&&$("#fVrf")&&val("#fVrf")!==""&&val("#fVrf")!==(orig.vrf||"default"))ch.vrf=val("#fVrf");
+    }else{
+      for(const [id,k] of [["#fPortfast","portfast"],["#fBpdu","bpduguard"],["#fRoot","rootguard"]])
+        if(val(id)!==""&&val(id)!==orig[k])ch[k]=val(id)==="on";
+    }
+    for(const [t] of STORM){const st=val("#fStorm-"+t).toLowerCase(),o=orig.storm[t];
+      if(multiish?st!=="":st!==o&&!(st==="off"&&o===""))(ch.storm=ch.storm||{})[t]=st==="off"?"":st}
+    if(anyPoe&&val("#fPoe")!==""&&val("#fPoe")!==orig.poe)ch.poe=val("#fPoe")==="on";
+    if(anyPoe&&val("#fPoeShut")!==""&&val("#fPoeShut")!==orig.poeShut)ch.poeShutdown=val("#fPoeShut")==="default"?"":val("#fPoeShut");
+    if(md!=="routed"&&$("#fAlock")&&val("#fAlock")!==""&&val("#fAlock")!==orig.alock){ch.addrLock=val("#fAlock")==="vlan"?"":val("#fAlock");ch.addrLockWas=orig.alock}
+    if(md!=="routed"){
+      if(val("#fPsec")!==""&&val("#fPsec")!==orig.psec)ch.psec=val("#fPsec")==="on";
+      if(multiish?val("#fPsecMax")!=="":val("#fPsecMax")!==orig.psecMax)ch.psecMax=val("#fPsecMax");
+      if(val("#fPsecViol")!==""&&val("#fPsecViol")!==orig.psecViol)ch.psecViolation=val("#fPsecViol");
+    }
+    if(val("#fDxCtl")!==""&&val("#fDxCtl")!==orig.dxCtl)ch.dot1xControl=val("#fDxCtl");
+    if(val("#fDxHost")!==""&&val("#fDxHost")!==orig.dxHost)ch.dot1xHostMode=val("#fDxHost")==="default"?"":val("#fDxHost");
+    if(val("#fDxMab")!==""&&val("#fDxMab")!==orig.dxMab)ch.dot1xMab=val("#fDxMab")==="on";
+    if(val("#fDxReauth")!==""&&val("#fDxReauth")!==orig.dxReauth)ch.dot1xReauth=val("#fDxReauth")==="on";
+    // VLANs referenced by the change that do not exist on the switch
+    const known=new Set(S.data.vlans.map(v=>v.id)),miss=new Set();
+    const addIds=str=>{for(const part of String(str).split(",")){const [a,b]=part.split("-").map(Number);
+      if(!a)continue;for(let v=a;v<=(b||a)&&v-a<4094;v++)if(v>=1&&v<=4094&&!known.has(v))miss.add(v)}};
+    if(ch.accessVlan)addIds(ch.accessVlan);
+    if(ch.nativeVlan)addIds(ch.nativeVlan);
+    if(ch.phoneVlan)addIds(ch.phoneVlan);
+    if(ch.trunkVlans&&ch.trunkVlans.toLowerCase()!=="all")addIds(ch.trunkVlans.replace(/\s/g,""));
+    const missList=compactVlans([...miss]);
+    const w=$("#fVlanWarn");
+    if(!missList){w.classList.add("hidden");w.dataset.k=""}
+    else{
+      if(w.dataset.k!==missList){w.dataset.k=missList;if(F.vlCreate==null)F.vlCreate=true;
+        const single=miss.size===1;
+        w.innerHTML=`<div class="warnbox"><b>VLAN ${esc(missList)} does not exist on this switch.</b> Without it the port stays inactive.
+          <label class="chk"><input type="checkbox" id="fVlCreate" ${F.vlCreate?"checked":""}> Create VLAN ${esc(missList)} as part of this change</label>
+          ${single?`<input id="fVlName" maxlength="32" placeholder="VLAN name (optional)" value="${esc(F.vlName||"")}">`:""}</div>`;
+        $("#fVlCreate").onchange=e=>{F.vlCreate=e.target.checked;update()};
+        if(single)$("#fVlName").oninput=e=>{F.vlName=e.target.value;update()};
+      }
+      w.classList.remove("hidden");
+    }
+    S.pending={interfaces:sel,changes:ch};
+    if(missList&&F.vlCreate)S.pending.createVlans={vlans:missList,name:miss.size===1?(F.vlName||"").trim():""};
+    S.editing=Object.keys(ch).length>0||F.admin!=null||F.mode!=null;
+    $("#fApply").disabled=!Object.keys(ch).length;
+    clearTimeout(tmr);
+    if(!Object.keys(ch).length){$("#preview").textContent="—";return}
+    tmr=setTimeout(async()=>{   // server builds and validates the exact commands
+      try{const r=await api("/api/config",{method:"POST",body:JSON.stringify(Object.assign({dryRun:true},S.pending))});
+        $("#preview").classList.remove("bad");$("#preview").textContent=fmtCmds(r.commands,sel.length);$("#fApply").disabled=false}
+      catch(e){$("#preview").classList.add("bad");$("#preview").textContent=e.message;$("#fApply").disabled=true}
+    },200);
+  }
+}
+/* EOS interface range syntax: Ethernet1-4,7  (breakout lanes listed by full name) */
+function ifRange(names){
+  const m=byName(),simple=names.every(n=>m[n]&&m[n].lane==null);
+  if(!simple)return names.join(",");
+  const run=nums=>{nums.sort((a,b)=>a-b);const r=[];
+    for(let i=0;i<nums.length;){let j=i;while(j+1<nums.length&&nums[j+1]===nums[j]+1)j++;r.push(i===j?nums[i]:nums[i]+"-"+nums[j]);i=j+1}return r};
+  if(names.some(n=>m[n].member)){   // Switch Aggregation Group: EthernetM/P-Q,EthernetM/R
+    const by=new Map();for(const n of names){const p=m[n];if(!by.has(p.member))by.set(p.member,[]);by.get(p.member).push(p.num)}
+    return [...by].sort((a,b)=>a[0]-b[0]).flatMap(([mb,ns])=>run(ns).map(x=>"Ethernet"+mb+"/"+x)).join(",");
+  }
+  return "Ethernet"+run(names.map(n=>m[n].num)).join(",");
+}
+function compactVlans(ids){
+  ids=[...new Set(ids)].sort((a,b)=>a-b);const r=[];
+  for(let i=0;i<ids.length;){let j=i;while(j+1<ids.length&&ids[j+1]===ids[j]+1)j++;r.push(i===j?ids[i]:ids[i]+"-"+ids[j]);i=j+1}
+  return r.join(",");
+}
+function fmtCmds(cmds,n){
+  const lines=[];let blocks=0;
+  for(const c of cmds){
+    if(c==="exit")continue;
+    if(c.startsWith("vlan ")){lines.push(c);continue}
+    if(c.startsWith("interface ")){blocks++;if(blocks>1)break;lines.push(c)}else lines.push("   "+c)}
+  if(n>1)lines.push(`! same commands for ${n-1} more port${n>2?"s":""}`);
+  return lines.join("\n");
+}
+async function apply(){
+  const b=$("#fApply");b.disabled=true;b.textContent="Applying…";
+  try{
+    await api("/api/config",{method:"POST",body:JSON.stringify(S.pending)});
+    toast("Applied to "+S.pending.interfaces.length+" port"+(S.pending.interfaces.length>1?"s":"")+" (not saved yet)");
+    S.editing=false;S.cfgStale=true;await refresh();renderSide(true);
+  }catch(e){toast(e.message,true);b.disabled=false;b.textContent="Apply"}
+}
+
+/* ---------------- CLI ---------------- */
+let cliMode="exec";
+document.querySelectorAll("#cliMode button").forEach(b=>b.onclick=()=>{
+  cliMode=b.dataset.v;document.querySelectorAll("#cliMode button").forEach(x=>x.classList.toggle("on",x===b));
+  $("#cliIn").placeholder=cliMode==="config"?"interface Ethernet1\n   spanning-tree portfast\nvlan 50\n   name GUESTS":"show interfaces status\nshow spanning-tree\nshow ip interface brief";
+  $("#cliHint").textContent=cliMode==="config"?"Runs inside 'configure' as your user. Not saved until you press Save config.":"Exec mode (show / clear …) as your user.";
+});
+$("#cliInsert").onclick=()=>{
+  if(!S.sel.size)return toast("Select ports first",true);
+  const t=$("#cliIn"),line="interface "+ifRange([...S.sel])+"\n";
+  t.value=(t.value&&!t.value.endsWith("\n")?t.value+"\n":t.value)+line;t.focus();
+};
+$("#cliClear").onclick=()=>{$("#cliOut").textContent="";$("#cliOut").classList.add("hidden")};
+$("#cliIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runCli()}});
+$("#cliRun").onclick=runCli;
+async function runCli(){
+  const text=$("#cliIn").value;if(!text.trim())return;
+  if(cliMode==="config"&&!confirm("Apply these configuration commands to the switch?"))return;
+  const b=$("#cliRun");b.disabled=true;b.textContent="Running…";
+  const out=$("#cliOut");out.classList.remove("hidden");
+  try{
+    const r=await api("/api/cli",{method:"POST",body:JSON.stringify({commands:text,mode:cliMode})});
+    const host=S.data.system.hostname+(cliMode==="config"?"(config)#":"#");
+    let s=r.results.map(x=>(x.cmd?host+" "+x.cmd+"\n":"")+(x.output||"")).join("\n");
+    if(r.error)s+=(s?"\n":"")+"% "+r.error;
+    out.textContent=s||"(no output)";out.classList.toggle("bad",!!r.error);
+    if(!r.error&&cliMode==="config"){toast("Configuration applied (not saved yet)");S.cfgStale=true;refresh()}
+  }catch(e){out.textContent="% "+e.message;out.classList.add("bad")}
+  b.disabled=false;b.textContent="Run";
+}
+
+/* ---------------- render ---------------- */
+function render(force){
+  const d=S.data,sys=d.system;
+  const sb=$("#saveBtn"),uns=sys.unsaved;   // null = unknown -> keep it usable
+  sb.classList.toggle("unsaved",uns===true);sb.disabled=uns===false||(S.priv||0)<15;if((S.priv||0)<15)sb.title="Saving needs privilege 15 (view only)";
+  sb.textContent=uns===true?"Save config ●":"Save config";
+  sb.title=uns===true?"Running-config has unsaved changes: copy running-config startup-config":uns===false?"Running-config matches startup-config":"copy running-config startup-config";
+  renderPending();
+  $("#hHost").textContent=sys.hostname;document.title=sys.hostname+" · EOSView";
+  $("#hModel").textContent=sys.model;$("#hEos").textContent="EOS "+sys.eos;
+  /* SWAG: show version gives a group id, not a serial number: show each member's serial */
+  const msn=d.memberSerials||{},mk=Object.keys(msn).sort((a,b)=>a-b);
+  $("#hSerial").textContent=mk.length?"S/N "+msn[mk[0]]+(mk.length>1?" +"+(mk.length-1):""):"S/N "+sys.serial;
+  $("#hSerial").title=mk.length?mk.map(m=>"member "+m+": "+msn[m]).join("\n")+"\n(group id "+sys.serial+")":"";
+  const hl=d.health||{},g=(label,pct,extra)=>{if(pct==null)return"";const c=pct>=85?"var(--p-err)":pct>=65?"var(--warn)":"var(--fp-up)";
+    const pv=label==="CPU"?"cpu":"mem";
+    return `<span class="gauge gclick" data-pv="${pv}" role="button" tabindex="0" title="${esc((extra?extra+" · ":"")+"Click: processes using the most "+(pv==="cpu"?"CPU":"memory"))}">${label}<span class="bar"><i style="width:${Math.min(100,pct)}%;background:${c}"></i></span><b>${pct.toFixed(0)}%</b></span>`};
+  $("#gauges").innerHTML=`<span class="gauge">Uptime <b style="min-width:0">${uptime(sys.uptime)}</b></span>`+g("CPU",hl.cpu,hl.load?"load avg "+hl.load.join(" / "):"")+g("Memory",hl.mem,hl.memTotalMB?`${hl.memUsedMB} / ${hl.memTotalMB} MB`:"");
+  const cnt={};for(const p of d.ports)cnt[p.status]=(cnt[p.status]||0)+1;
+  const lf=k=>`data-lf="${k}" class="lf${S.filter===k?" on":""}"`;
+  $("#legend").innerHTML=Object.keys(LABEL).map(k=>`<span ${lf(k)} title="Show only ${LABEL[k]} ports in the table (click again for all)"><span class="dot" style="background:var(${COLORS[k]})"></span>${LABEL[k]} <b>${cnt[k]||0}</b></span>`).join("")
+    +(()=>{const pw=d.ports.filter(p=>p.poe&&p.poe.on);if(!d.ports.some(p=>p.poe))return"";
+      const w=pw.reduce((a,p)=>a+(Number(p.poe.watts)||0),0);
+      return `<span ${lf("poe")} title="Power over Ethernet: ports powering a device and the total power they draw now (sum of the per-port values in 'show poe'). Click to show only these ports."><span style="color:#f59e0b">⚡</span>PoE <b>${pw.length}</b> ports · <b>${w.toFixed(1)} W</b></span>`})()
+    +`<span ${lf("errors")} title="Ports with errors (red dot on the front panel). Click to show only these ports."><span class="dot" style="background:var(--p-err)"></span>Errors <b>${d.ports.filter(portHasErr).length}</b></span>`+(()=>{const sw=d.swag;if(!sw||!sw.links||!sw.links.length)return"";const bad=sw.links.filter(l=>l.status==="down").length;
+      return `<span id="swagChip" role="button" tabindex="0" style="cursor:pointer;color:${SWAG_COL.ok};font-weight:600" title="Links between the SWAG members: click for details">⇄ SWAG links ${sw.links.length}${bad?` · <span style="color:var(--p-err)">${bad} down</span>`:""}</span><button class="btn small" id="swagTgl" type="button" aria-pressed="${SWAG_SHOW}" style="margin-left:6px;padding:1px 8px;font-size:12px" title="Show or hide the SWAG link lines on the front panel">${SWAG_SHOW?"Hide links":"Show links"}</button>`})();
+  {const c=$("#swagChip");if(c)c.onclick=swagOpen;const t=$("#swagTgl");if(t)t.onclick=e=>{e.stopPropagation();swagToggle()};}
+  const pc=document.querySelector('.chip[data-f="poe"]');if(pc)pc.classList.toggle("hidden",!d.ports.some(p=>p.poe));
+  drawPanel();renderTable();renderSide(force);mssBtnUpdate();
+}
+start().then(()=>{if($("#app").classList.contains("hidden"))showLogin()});
+/*__NAV__*/
+/*__BTNHELP__*/
+</script>
+</body>
+</html>
