@@ -1468,7 +1468,7 @@ function applyHelp(root){
   for(const [sel,text] of Object.entries(HELP)){
     const el=root.querySelector(sel);if(!el||el.dataset.hasHelp)continue;el.dataset.hasHelp="1";
     const lab=el.closest("label"),prev=el.previousElementSibling;
-    let target=el;
+    let target=el;if(el.classList.contains("seg"))el.dataset.seghelp=text;
     if(lab&&lab!==el){const first=[...lab.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
       if(first){target=document.createElement("span");target.className="lt";first.replaceWith(target);target.append(first)}}
     else if(prev&&prev.classList.contains("sect"))target=prev;

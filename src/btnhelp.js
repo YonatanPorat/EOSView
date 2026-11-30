@@ -65,6 +65,12 @@ const BH_SEL=[
   ["#cdel","Deletes the capture file from the switch."],
   ["#cleanup","Removes the leftover mirror session EOSVIEW-CAPTURE from the configuration."],
   ["a.mode","Chooses what to capture."],
+  ["#fAdmin [data-v='1']","Enabled: the port is administratively up (no shutdown). The link comes up when a device is connected."],
+  ["#fAdmin [data-v='0']","Shutdown: the port is administratively down (shutdown). The link goes down and no traffic passes until the port is enabled again."],
+  ["#fMode [data-v=access]","Access: the port carries one untagged VLAN (PCs, printers, cameras). switchport mode access."],
+  ["#fMode [data-v=trunk]","Trunk: the port carries several tagged VLANs plus one untagged native VLAN (uplinks to switches, access points). switchport mode trunk."],
+  ["#fMode [data-v=phone]","Phone: an IP phone with a PC behind it. The PC uses the untagged data VLAN and the phone uses the voice VLAN. switchport mode trunk phone."],
+  ["#fMode [data-v=routed]","Routed: a Layer 3 port with its own IP address and no VLANs (no switchport)."],
   ["#wzGo,#wzGo2","Opens a guided wizard: a few simple questions, and EOSView builds the address list, the rule and the policy. Nothing is sent to the switch until you review and apply."],
 ];
 const BH_MSS=" It is added to the list of changes on this page; nothing is sent until you press Apply to switch.";
@@ -85,8 +91,10 @@ function btnHelp(b){
   if(x==="\u2715")return inForm?"Removes this row from the form.":(ti?ti+". ":"Deletes this entry. ")+(mss?"The removal is added to the list of changes on this page; nothing is sent until you press Apply to switch.":"You confirm, then review the commands before they are sent.");
   if(/^(Add|Rename|Create|Upload)$/.test(x)&&inForm)return "Continues with the values of this form.";
   if(ti)return ti;
-  const f=b.closest(".seg"),fh=f&&f.parentElement&&f.parentElement.querySelector("[data-help]");
-  return fh?fh.dataset.help:"";
+  // a button of a choice group (.seg) without its own text: use the help of that group only
+  // (never the first help found in the surrounding form, which belongs to another field)
+  const f=b.closest(".seg");
+  return f&&f.dataset.seghelp||"";
 }
 document.addEventListener("mouseover",e=>{
   if(!document.body.classList.contains("helpon")||!e.target.closest)return;
