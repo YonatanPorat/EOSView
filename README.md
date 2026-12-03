@@ -98,17 +98,6 @@ ssh admin@<switch> "bash sudo python3 /mnt/flash/eosview.py.new update"
 Settings, certificate and templates in `/mnt/flash/eosview/` are kept. Users sign in again after an update.
 Manual rollback: `bash sudo mv /mnt/flash/eosview.py.bak /mnt/flash/eosview.py`, then `configure` / `daemon eosview` / `shutdown` / `no shutdown` / `end`.
 
-### Switches installed under the old name (PortGUI)
-EOSView was called PortGUI up to version 0.17.52. A switch installed then keeps its names, and nothing has to be changed on it:
-
-- `update` (CLI, `tools/update-switch.sh` or Menu > Update EOSView) finds the configured daemon, `eosview` or `portgui`, and replaces the file that daemon runs (`/mnt/flash/portgui.py` on an old install), whatever name the new file was copied under.
-- The data directory stays `/mnt/flash/portgui/` (certificate, settings, history) as long as `/mnt/flash/eosview/` does not exist.
-- `check` accepts `daemon portgui` as installed.
-- Configuration sessions (`portgui-*`) and a leftover capture mirror session (`PORTGUI-CAPTURE`) from the old version are still cleaned up.
-- Updating from PortGUI 0.17.52 or older through the GUI works: the old version checks the uploaded file for the text "PortGUI for Arista EOS", which the new file keeps.
-
-Moving an old install to the new names is optional: copy the file to `/mnt/flash/eosview.py`, rename `/mnt/flash/portgui/` to `/mnt/flash/eosview/`, configure `daemon eosview` with the same exec options, and remove `daemon portgui`.
-
 ### Troubleshooting
 ```
 show daemon eosview                                   ! should say running
